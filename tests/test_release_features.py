@@ -91,6 +91,11 @@ def test_new_icon_assets_exist_and_include_sources():
     assert icns.startswith(b"icns")
     assert resources.find_resource("assets", "AppIcon.icns") is not None
     assert resources.find_resource("assets", "menubar-icon.png") is not None
+    icon_svg = (Path(__file__).parents[1] / "assets" / "icon.svg").read_text()
+    assert "N monogram" in icon_svg and "nodding" in icon_svg
+    assert "<circle" not in icon_svg  # no leftover old head silhouette
+    menubar_svg = (Path(__file__).parents[1] / "assets" / "menubar-icon.svg").read_text()
+    assert "N monogram" in menubar_svg and "nodding" in menubar_svg
 
 
 def test_build_script_targets_nodi_bundle():

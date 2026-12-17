@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   <defs>
-    <!-- Amical-inspired Nodi icon: black rounded square, rainbow rim, rainbow head+cursor glyph. -->
+    <!-- Amical-inspired Nodi icon: black rounded square, rainbow rim, rainbow N monogram
+         framed by upper/lower nodding-motion arcs (head nodding up and down). -->
     <linearGradient id="rainbowRim" x1="0.05" y1="0.95" x2="0.95" y2="0.05">
       <stop offset="0" stop-color="#C13CF0"/>
       <stop offset="0.18" stop-color="#4D5BFF"/>
@@ -25,20 +26,10 @@
       <stop offset="0.45" stop-color="#FFFFFF" stop-opacity="0"/>
       <stop offset="1" stop-color="#000000" stop-opacity="0.18"/>
     </linearGradient>
-    <filter id="softShadow" x="-12%" y="-12%" width="124%" height="128%">
-      <feGaussianBlur in="SourceAlpha" stdDeviation="16" result="blur"/>
-      <feOffset in="blur" dx="0" dy="12" result="offset"/>
-      <feColorMatrix in="offset" type="matrix"
-        values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.34 0" result="shadow"/>
-      <feMerge>
-        <feMergeNode in="shadow"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
-    </filter>
   </defs>
 
   <!-- macOS app icon grid: rounded square centered with transparent padding. -->
-  <g filter="url(#softShadow)">
+  <g>
     <rect x="100" y="100" width="824" height="824" rx="186" fill="#050506"/>
     <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#sheen)"/>
     <rect x="118" y="118" width="788" height="788" rx="170" fill="none"
@@ -47,18 +38,11 @@
           stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="2"/>
   </g>
 
-  <!-- Rainbow head silhouette (outline) with a rainbow cursor arrow in front. -->
+  <!-- Center: a bold rounded N monogram (Nodi) with nod up/down motion arcs above and below.
+       The arcs stay separate from the N so the letter reads cleanly at 16 px. -->
   <g fill="none" stroke="url(#rainbowGlyph)" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="414" cy="396" r="142" stroke-width="46"/>
-    <path d="M 282 694 C 282 602 334 552 414 552 C 494 552 546 602 546 694"
-          stroke-width="46"/>
-  </g>
-  <g>
-    <!-- Black separation stroke keeps the cursor readable where it overlaps the head. -->
-    <path d="M 576 454 L 576 690 L 628 640 L 668 730 L 708 711 L 668 622 L 734 622 Z"
-          fill="#050506" stroke="#050506" stroke-width="34" stroke-linejoin="round"/>
-    <path d="M 576 454 L 576 690 L 628 640 L 668 730 L 708 711 L 668 622 L 734 622 Z"
-          fill="url(#rainbowGlyph)" stroke="url(#rainbowGlyph)" stroke-width="6"
-          stroke-linejoin="round"/>
+    <path d="M 322 742 L 322 282 L 702 742 L 702 282" stroke-width="82"/>
+    <path d="M 350 214 Q 512 150 674 214" stroke-width="42"/>
+    <path d="M 350 810 Q 512 874 674 810" stroke-width="42"/>
   </g>
 </svg>

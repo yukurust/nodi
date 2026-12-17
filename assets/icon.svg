@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <!-- Amical-inspired Nodi icon: black rounded square, rainbow rim, rainbow head+cursor glyph. -->
+    <linearGradient id="rainbowRim" x1="0.05" y1="0.95" x2="0.95" y2="0.05">
+      <stop offset="0" stop-color="#C13CF0"/>
+      <stop offset="0.18" stop-color="#4D5BFF"/>
+      <stop offset="0.36" stop-color="#22C7F2"/>
+      <stop offset="0.52" stop-color="#3EDB7A"/>
+      <stop offset="0.68" stop-color="#F4E33D"/>
+      <stop offset="0.84" stop-color="#FF9A2E"/>
+      <stop offset="1" stop-color="#FF4E78"/>
+    </linearGradient>
+    <linearGradient id="rainbowGlyph" x1="0.1" y1="0.9" x2="0.9" y2="0.1">
+      <stop offset="0" stop-color="#8E4BFF"/>
+      <stop offset="0.25" stop-color="#3E7BFF"/>
+      <stop offset="0.45" stop-color="#2FD4E8"/>
+      <stop offset="0.62" stop-color="#5BEA7C"/>
+      <stop offset="0.78" stop-color="#F5E441"/>
+      <stop offset="0.92" stop-color="#FF9838"/>
+      <stop offset="1" stop-color="#FF5A7C"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.08"/>
+      <stop offset="0.45" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.18"/>
+    </linearGradient>
+    <filter id="softShadow" x="-12%" y="-12%" width="124%" height="128%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="16" result="blur"/>
+      <feOffset in="blur" dx="0" dy="12" result="offset"/>
+      <feColorMatrix in="offset" type="matrix"
+        values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.34 0" result="shadow"/>
+      <feMerge>
+        <feMergeNode in="shadow"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- macOS app icon grid: rounded square centered with transparent padding. -->
+  <g filter="url(#softShadow)">
+    <rect x="100" y="100" width="824" height="824" rx="186" fill="#050506"/>
+    <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#sheen)"/>
+    <rect x="118" y="118" width="788" height="788" rx="170" fill="none"
+          stroke="url(#rainbowRim)" stroke-width="26"/>
+    <rect x="144" y="144" width="736" height="736" rx="148" fill="none"
+          stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="2"/>
+  </g>
+
+  <!-- Rainbow head silhouette (outline) with a rainbow cursor arrow in front. -->
+  <g fill="none" stroke="url(#rainbowGlyph)" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="414" cy="396" r="142" stroke-width="46"/>
+    <path d="M 282 694 C 282 602 334 552 414 552 C 494 552 546 602 546 694"
+          stroke-width="46"/>
+  </g>
+  <g>
+    <!-- Black separation stroke keeps the cursor readable where it overlaps the head. -->
+    <path d="M 576 454 L 576 690 L 628 640 L 668 730 L 708 711 L 668 622 L 734 622 Z"
+          fill="#050506" stroke="#050506" stroke-width="34" stroke-linejoin="round"/>
+    <path d="M 576 454 L 576 690 L 628 640 L 668 730 L 708 711 L 668 622 L 734 622 Z"
+          fill="url(#rainbowGlyph)" stroke="url(#rainbowGlyph)" stroke-width="6"
+          stroke-linejoin="round"/>
+  </g>
+</svg>

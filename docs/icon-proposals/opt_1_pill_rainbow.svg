@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <!-- Option 1: Minimal eyes-and-mouth-only peeking smiley (pill eyes + rainbow smile) + dotted cursor -->
+
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#161822"/>
+      <stop offset="0.48" stop-color="#0A0B11"/>
+      <stop offset="1" stop-color="#040407"/>
+    </linearGradient>
+    <radialGradient id="topSheen" cx="0.52" cy="0.10" r="0.76">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.12"/>
+      <stop offset="0.45" stop-color="#FFFFFF" stop-opacity="0.02"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rainbowRim" gradientUnits="userSpaceOnUse" x1="136" y1="888" x2="888" y2="136">
+      <stop offset="0" stop-color="#C13CF0"/>
+      <stop offset="0.17" stop-color="#5162FF"/>
+      <stop offset="0.35" stop-color="#1FC9F5"/>
+      <stop offset="0.52" stop-color="#3FE07D"/>
+      <stop offset="0.69" stop-color="#F6E53F"/>
+      <stop offset="0.85" stop-color="#FF972E"/>
+      <stop offset="1" stop-color="#FF4B7B"/>
+    </linearGradient>
+    <linearGradient id="smileRainbow" gradientUnits="userSpaceOnUse" x1="-125" y1="55" x2="125" y2="55">
+      <stop offset="0" stop-color="#22CEF0"/>
+      <stop offset="0.38" stop-color="#4EE682"/>
+      <stop offset="0.72" stop-color="#F8E446"/>
+      <stop offset="1" stop-color="#FF5480"/>
+    </linearGradient>
+    <linearGradient id="eyeWhite" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E4ECFA"/>
+    </linearGradient>
+    <linearGradient id="cursorFill" x1="0.1" y1="0.05" x2="0.9" y2="0.95">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.68" stop-color="#F2F5FC"/>
+      <stop offset="1" stop-color="#D7E0F0"/>
+    </linearGradient>
+    <filter id="glowSoft" filterUnits="userSpaceOnUse" x="100" y="100" width="824" height="824">
+      <feGaussianBlur stdDeviation="24"/>
+    </filter>
+    <filter id="glowMid" filterUnits="userSpaceOnUse" x="100" y="100" width="824" height="824">
+      <feGaussianBlur stdDeviation="12"/>
+    </filter>
+    <filter id="glowLocal" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+    <filter id="dropShadow" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#000000" flood-opacity="0.72"/>
+    </filter>
+    <clipPath id="squircleClip">
+      <rect x="100" y="100" width="824" height="824" rx="186"/>
+    </clipPath>
+
+    <radialGradient id="faceAmbient1" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#2AD0F4" stop-opacity="0.16"/>
+      <stop offset="0.55" stop-color="#8A4FFF" stop-opacity="0.06"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Dark obsidian squircle base with rainbow rim -->
+  <g>
+    <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#bgGrad)"/>
+    <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#topSheen)"/>
+    <g clip-path="url(#squircleClip)" opacity="0.24">
+      <rect x="116" y="116" width="792" height="792" rx="170" fill="none"
+            stroke="url(#rainbowRim)" stroke-width="34" filter="url(#glowSoft)"/>
+    </g>
+    <rect x="116" y="116" width="792" height="792" rx="170" fill="none"
+          stroke="url(#rainbowRim)" stroke-width="24"/>
+    <rect x="142" y="142" width="740" height="740" rx="148" fill="none"
+          stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="2.5"/>
+  </g>
+
+
+  <!-- Subtle atmospheric glow behind the peeking face -->
+  <circle cx="338" cy="706" r="220" fill="url(#faceAmbient1)"/>
+
+  <!-- Simple Eyes & Mouth Character peeking from bottom-left (no head outline) -->
+  <g transform="translate(336, 704) rotate(14)">
+    <!-- Friendly luminous vertical pill eyes -->
+    <rect x="-102" y="-92" width="56" height="92" rx="28" fill="url(#eyeWhite)"/>
+    <rect x="46" y="-92" width="56" height="92" rx="28" fill="url(#eyeWhite)"/>
+    <!-- Subtle specular eye glints -->
+    <circle cx="-64" cy="-70" r="10" fill="#B6F2FF" opacity="0.72"/>
+    <circle cx="84" cy="-70" r="10" fill="#B6F2FF" opacity="0.72"/>
+    <!-- Vivid glowing rainbow smile -->
+    <path d="M -98 28 Q 0 116 98 28" fill="none" stroke="url(#smileRainbow)"
+          stroke-width="34" stroke-linecap="round" opacity="0.52" filter="url(#glowLocal)"/>
+    <path d="M -98 28 Q 0 116 98 28" fill="none" stroke="url(#smileRainbow)"
+          stroke-width="28" stroke-linecap="round"/>
+  </g>
+
+  <!-- Clean spaced rainbow dotted trail (4 dots) curving up-right -->
+  <g>
+    <g filter="url(#glowMid)" opacity="0.60">
+      <circle cx="472" cy="542" r="15" fill="#B048F6"/>
+      <circle cx="524" cy="470" r="18" fill="#22CEF0"/>
+      <circle cx="586" cy="410" r="21" fill="#48E480"/>
+      <circle cx="654" cy="364" r="24" fill="#FFAA32"/>
+    </g>
+    <circle cx="472" cy="542" r="14" fill="#C06BFF"/>
+    <circle cx="524" cy="470" r="17" fill="#2CD4F8"/>
+    <circle cx="586" cy="410" r="20" fill="#54EC8A"/>
+    <circle cx="654" cy="364" r="23" fill="#FFB642"/>
+  </g>
+
+
+  <g filter="url(#dropShadow)">
+    <g transform="translate(766, 284) rotate(44)">
+      <path d="M 0 -112 L -74 70 L -10 40 L 16 104 L 52 88 L 26 24 L 94 24 Z"
+            fill="#06070B" stroke="#06070B" stroke-width="22" stroke-linejoin="round"/>
+      <path d="M 0 -112 L -74 70 L -10 40 L 16 104 L 52 88 L 26 24 L 94 24 Z"
+            fill="url(#cursorFill)" stroke="#FFFFFF" stroke-width="6" stroke-linejoin="round"/>
+    </g>
+  </g>
+
+</svg>

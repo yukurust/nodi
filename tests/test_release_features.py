@@ -92,11 +92,11 @@ def test_new_icon_assets_exist_and_include_sources():
     assert resources.find_resource("assets", "AppIcon.icns") is not None
     assert resources.find_resource("assets", "menubar-icon.png") is not None
     icon_svg = (Path(__file__).parents[1] / "assets" / "icon.svg").read_text()
-    assert "optical tracking lens" in icon_svg and "cursor" in icon_svg
-    assert "rainbowRim" in icon_svg and "lensRainbow" in icon_svg
+    assert "peeking smiley bot" in icon_svg and "dotted cursor trail" in icon_svg
+    assert "rainbowRim" in icon_svg and "smileRainbow3" in icon_svg
     assert "N monogram" not in icon_svg
     menubar_svg = (Path(__file__).parents[1] / "assets" / "menubar-icon.svg").read_text()
-    assert "optical tracking lens" in menubar_svg and "cursor" in menubar_svg
+    assert "peeking smiley bot" in menubar_svg and "cursor" in menubar_svg
     assert 'fill="#000000"' in menubar_svg
     menubar_png = (Path(__file__).parents[1] / "assets" / "menubar-icon.png").read_bytes()
     assert menubar_png.startswith(b"\x89PNG\r\n\x1a\n")

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Monochrome template: 3D head-pose gimbal orb + cursor -->
+  <defs>
+    <mask id="cursorCutB">
+      <rect width="64" height="64" fill="#ffffff"/>
+      <path d="M 35 32 L 35 58 L 41.6 51.6 L 46.2 60.8 L 51.4 58.2 L 46.8 49 L 56 49 Z"
+            fill="#000000" stroke="#000000" stroke-width="6.5" stroke-linejoin="round"/>
+    </mask>
+  </defs>
+  <g mask="url(#cursorCutB)" fill="none" stroke="#000000" stroke-linecap="round">
+    <circle cx="29" cy="29" r="21" stroke-width="4.6"/>
+    <path d="M 8 29 A 21 8.5 0 0 0 50 29" stroke-width="4.4"/>
+    <path d="M 29 8 A 9.5 21 0 0 1 29 50" stroke-width="4.6"/>
+  </g>
+  <path d="M 35 32 L 35 58 L 41.6 51.6 L 46.2 60.8 L 51.4 58.2 L 46.8 49 L 56 49 Z"
+        fill="#000000" stroke="#000000" stroke-width="1.4" stroke-linejoin="round"/>
+</svg>

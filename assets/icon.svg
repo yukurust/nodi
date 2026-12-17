@@ -1,48 +1,149 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   <defs>
-    <!-- Amical-inspired Nodi icon: black rounded square, rainbow rim, rainbow N monogram
-         framed by upper/lower nodding-motion arcs (head nodding up and down). -->
-    <linearGradient id="rainbowRim" x1="0.05" y1="0.95" x2="0.95" y2="0.05">
+    <!-- Nodi app icon: optical tracking lens & cursor (Amical / KeyLens sister-app style).
+         Obsidian squircle with rainbow rim, dark-glass camera tracking lens with prismatic
+         rainbow bezel, subtle nod-motion arcs, viewfinder brackets, and crisp pointer cursor. -->
+
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#15171F"/>
+      <stop offset="0.46" stop-color="#090A0F"/>
+      <stop offset="1" stop-color="#040406"/>
+    </linearGradient>
+    <radialGradient id="topSheen" cx="0.5" cy="0.10" r="0.74">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.12"/>
+      <stop offset="0.42" stop-color="#FFFFFF" stop-opacity="0.02"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rainbowRim" gradientUnits="userSpaceOnUse" x1="140" y1="884" x2="884" y2="140">
       <stop offset="0" stop-color="#C13CF0"/>
-      <stop offset="0.18" stop-color="#4D5BFF"/>
-      <stop offset="0.36" stop-color="#22C7F2"/>
-      <stop offset="0.52" stop-color="#3EDB7A"/>
-      <stop offset="0.68" stop-color="#F4E33D"/>
-      <stop offset="0.84" stop-color="#FF9A2E"/>
-      <stop offset="1" stop-color="#FF4E78"/>
+      <stop offset="0.17" stop-color="#5162FF"/>
+      <stop offset="0.35" stop-color="#1FC9F5"/>
+      <stop offset="0.52" stop-color="#3FE07D"/>
+      <stop offset="0.69" stop-color="#F6E53F"/>
+      <stop offset="0.85" stop-color="#FF972E"/>
+      <stop offset="1" stop-color="#FF4B7B"/>
     </linearGradient>
-    <linearGradient id="rainbowGlyph" x1="0.1" y1="0.9" x2="0.9" y2="0.1">
-      <stop offset="0" stop-color="#8E4BFF"/>
-      <stop offset="0.25" stop-color="#3E7BFF"/>
-      <stop offset="0.45" stop-color="#2FD4E8"/>
-      <stop offset="0.62" stop-color="#5BEA7C"/>
-      <stop offset="0.78" stop-color="#F5E441"/>
-      <stop offset="0.92" stop-color="#FF9838"/>
-      <stop offset="1" stop-color="#FF5A7C"/>
+    <linearGradient id="rainbowUnified" gradientUnits="userSpaceOnUse" x1="210" y1="814" x2="814" y2="210">
+      <stop offset="0" stop-color="#B048F6"/>
+      <stop offset="0.20" stop-color="#4A74FF"/>
+      <stop offset="0.40" stop-color="#22CEF0"/>
+      <stop offset="0.58" stop-color="#4EE682"/>
+      <stop offset="0.76" stop-color="#F7E443"/>
+      <stop offset="0.90" stop-color="#FF9832"/>
+      <stop offset="1" stop-color="#FF4F7D"/>
     </linearGradient>
-    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.08"/>
-      <stop offset="0.45" stop-color="#FFFFFF" stop-opacity="0"/>
-      <stop offset="1" stop-color="#000000" stop-opacity="0.18"/>
+    <linearGradient id="cursorFill" x1="0.12" y1="0.04" x2="0.88" y2="0.96">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.65" stop-color="#F3F6FC"/>
+      <stop offset="1" stop-color="#D6DFEE"/>
     </linearGradient>
+    <filter id="glowSoft" filterUnits="userSpaceOnUse" x="100" y="100" width="824" height="824">
+      <feGaussianBlur stdDeviation="24"/>
+    </filter>
+    <filter id="glowMid" filterUnits="userSpaceOnUse" x="100" y="100" width="824" height="824">
+      <feGaussianBlur stdDeviation="12"/>
+    </filter>
+    <filter id="cursorShadow" filterUnits="userSpaceOnUse" x="100" y="100" width="824" height="824">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000000" flood-opacity="0.76"/>
+    </filter>
+    <clipPath id="squircleClip">
+      <rect x="100" y="100" width="824" height="824" rx="186"/>
+    </clipPath>
+
+    <linearGradient id="lensRainbow" gradientUnits="userSpaceOnUse" x1="290" y1="654" x2="654" y2="290">
+      <stop offset="0" stop-color="#B845F6"/>
+      <stop offset="0.19" stop-color="#4C6EFF"/>
+      <stop offset="0.38" stop-color="#20CDF2"/>
+      <stop offset="0.56" stop-color="#48E480"/>
+      <stop offset="0.74" stop-color="#F7E442"/>
+      <stop offset="0.88" stop-color="#FF9630"/>
+      <stop offset="1" stop-color="#FF4C7C"/>
+    </linearGradient>
+    <radialGradient id="lensGlass" cx="0.36" cy="0.30" r="0.72">
+      <stop offset="0" stop-color="#2B3249"/>
+      <stop offset="0.44" stop-color="#121622"/>
+      <stop offset="0.80" stop-color="#080A11"/>
+      <stop offset="1" stop-color="#05060A"/>
+    </radialGradient>
+    <radialGradient id="pupilGlow" cx="0.46" cy="0.44" r="0.56">
+      <stop offset="0" stop-color="#2CD4F4" stop-opacity="0.48"/>
+      <stop offset="0.44" stop-color="#5B66FF" stop-opacity="0.25"/>
+      <stop offset="1" stop-color="#090B12" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glassGlare" x1="0.14" y1="0.04" x2="0.62" y2="0.66">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.34"/>
+      <stop offset="0.52" stop-color="#FFFFFF" stop-opacity="0.06"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="centerDotGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.94"/>
+      <stop offset="0.42" stop-color="#2FD4F0" stop-opacity="0.48"/>
+      <stop offset="1" stop-color="#2FD4F0" stop-opacity="0"/>
+    </radialGradient>
   </defs>
 
-  <!-- macOS app icon grid: rounded square centered with transparent padding. -->
+  <!-- macOS icon squircle base (Amical / KeyLens sister-app frame) -->
   <g>
-    <rect x="100" y="100" width="824" height="824" rx="186" fill="#050506"/>
-    <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#sheen)"/>
-    <rect x="118" y="118" width="788" height="788" rx="170" fill="none"
-          stroke="url(#rainbowRim)" stroke-width="26"/>
-    <rect x="144" y="144" width="736" height="736" rx="148" fill="none"
-          stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="2"/>
+    <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#bgGrad)"/>
+    <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#topSheen)"/>
+    <g clip-path="url(#squircleClip)" opacity="0.24">
+      <rect x="116" y="116" width="792" height="792" rx="170" fill="none"
+            stroke="url(#rainbowRim)" stroke-width="34" filter="url(#glowSoft)"/>
+    </g>
+    <rect x="116" y="116" width="792" height="792" rx="170" fill="none"
+          stroke="url(#rainbowRim)" stroke-width="24"/>
+    <rect x="142" y="142" width="740" height="740" rx="148" fill="none"
+          stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="2.5"/>
   </g>
 
-  <!-- Center: a bold rounded N monogram (Nodi) with nod up/down motion arcs above and below.
-       The arcs stay separate from the N so the letter reads cleanly at 16 px. -->
-  <g fill="none" stroke="url(#rainbowGlyph)" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M 322 742 L 322 282 L 702 742 L 702 282" stroke-width="82"/>
-    <path d="M 350 214 Q 512 150 674 214" stroke-width="42"/>
-    <path d="M 350 810 Q 512 874 674 810" stroke-width="42"/>
+
+  <!-- Subtle camera tracking viewfinder corner brackets framing the optical lens -->
+  <g fill="none" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="12" stroke-linecap="round">
+    <path d="M 222 308 L 222 248 Q 222 222 248 222 L 308 222"/>
+    <path d="M 648 222 L 708 222 Q 734 222 734 248 L 734 308"/>
+    <path d="M 222 648 L 222 708 Q 222 734 248 734 L 308 734"/>
+  </g>
+
+  <!-- Ambient prismatic bloom behind the optical lens -->
+  <circle cx="472" cy="472" r="234" fill="none"
+          stroke="url(#lensRainbow)" stroke-width="34" opacity="0.38" filter="url(#glowSoft)"/>
+
+  <!-- Optical Camera Tracking Lens -->
+  <g>
+    <!-- Outer dark-glass lens housing -->
+    <circle cx="472" cy="472" r="236" fill="url(#lensGlass)"/>
+    <!-- Luminous rainbow prismatic lens bezel -->
+    <circle cx="472" cy="472" r="222" fill="none" stroke="url(#lensRainbow)" stroke-width="26"/>
+    <!-- Inner specular metallic lip -->
+    <circle cx="472" cy="472" r="184" fill="#090B11" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="3"/>
+    <!-- Iridescent anti-reflective lens coating -->
+    <circle cx="472" cy="472" r="176" fill="url(#pupilGlow)"/>
+    <!-- Precision optical calibration ring -->
+    <circle cx="472" cy="472" r="126" fill="none" stroke="#FFFFFF" stroke-opacity="0.18"
+            stroke-width="4" stroke-dasharray="16 14"/>
+    <!-- Subtle vertical nod-motion arcs framing the optical iris -->
+    <path d="M 422 364 Q 472 334 522 364" fill="none" stroke="#FFFFFF" stroke-opacity="0.72"
+          stroke-width="11" stroke-linecap="round"/>
+    <path d="M 422 580 Q 472 610 522 580" fill="none" stroke="#FFFFFF" stroke-opacity="0.72"
+          stroke-width="11" stroke-linecap="round"/>
+    <!-- Inner optical iris/aperture -->
+    <circle cx="472" cy="472" r="76" fill="#06080E" stroke="url(#lensRainbow)" stroke-opacity="0.76" stroke-width="6.5"/>
+    <!-- Focal gaze lock shimmer -->
+    <circle cx="472" cy="472" r="34" fill="url(#centerDotGlow)"/>
+    <!-- Curved glass specular reflection -->
+    <path d="M 318 386 A 178 178 0 0 1 548 310 A 144 144 0 0 0 356 426 Z"
+          fill="url(#glassGlare)"/>
+    <!-- Crisp optical catchlights -->
+    <circle cx="412" cy="408" r="17" fill="#FFFFFF" fill-opacity="0.80"/>
+    <circle cx="440" cy="384" r="7.5" fill="#FFFFFF" fill-opacity="0.48"/>
+  </g>
+
+  <!-- Crisp sculpted macOS pointer cursor emerging cleanly from the lens focal zone -->
+  <g filter="url(#cursorShadow)">
+    <path d="M 526 516 L 526 792 L 596 724 L 646 824 L 698 798 L 648 698 L 744 698 Z"
+          fill="#06070B" stroke="#06070B" stroke-width="26" stroke-linejoin="round"/>
+    <path d="M 526 516 L 526 792 L 596 724 L 646 824 L 698 798 L 648 698 L 744 698 Z"
+          fill="url(#cursorFill)" stroke="#FFFFFF" stroke-width="7" stroke-linejoin="round"/>
   </g>
 </svg>

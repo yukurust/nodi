@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <!-- Concept C: Face Tracking Viewfinder & Cursor
+         Unified-spectrum rainbow Face-ID-inspired viewfinder brackets framing an optical
+         glass sensor panel with calm minimal face-pose cues and an emerging macOS cursor. -->
+
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#15171F"/>
+      <stop offset="0.46" stop-color="#090A0F"/>
+      <stop offset="1" stop-color="#040406"/>
+    </linearGradient>
+    <radialGradient id="topSheen" cx="0.5" cy="0.10" r="0.74">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.12"/>
+      <stop offset="0.42" stop-color="#FFFFFF" stop-opacity="0.02"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rainbowRim" gradientUnits="userSpaceOnUse" x1="140" y1="884" x2="884" y2="140">
+      <stop offset="0" stop-color="#C13CF0"/>
+      <stop offset="0.17" stop-color="#5162FF"/>
+      <stop offset="0.35" stop-color="#1FC9F5"/>
+      <stop offset="0.52" stop-color="#3FE07D"/>
+      <stop offset="0.69" stop-color="#F6E53F"/>
+      <stop offset="0.85" stop-color="#FF972E"/>
+      <stop offset="1" stop-color="#FF4B7B"/>
+    </linearGradient>
+    <linearGradient id="rainbowUnified" gradientUnits="userSpaceOnUse" x1="210" y1="814" x2="814" y2="210">
+      <stop offset="0" stop-color="#B048F6"/>
+      <stop offset="0.20" stop-color="#4A74FF"/>
+      <stop offset="0.40" stop-color="#22CEF0"/>
+      <stop offset="0.58" stop-color="#4EE682"/>
+      <stop offset="0.76" stop-color="#F7E443"/>
+      <stop offset="0.90" stop-color="#FF9832"/>
+      <stop offset="1" stop-color="#FF4F7D"/>
+    </linearGradient>
+    <linearGradient id="cursorFill" x1="0.12" y1="0.04" x2="0.88" y2="0.96">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.65" stop-color="#F3F6FC"/>
+      <stop offset="1" stop-color="#D6DFEE"/>
+    </linearGradient>
+    <filter id="glowSoft" filterUnits="userSpaceOnUse" x="100" y="100" width="824" height="824">
+      <feGaussianBlur stdDeviation="24"/>
+    </filter>
+    <filter id="glowMid" filterUnits="userSpaceOnUse" x="100" y="100" width="824" height="824">
+      <feGaussianBlur stdDeviation="12"/>
+    </filter>
+    <filter id="cursorShadow" filterUnits="userSpaceOnUse" x="100" y="100" width="824" height="824">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000000" flood-opacity="0.76"/>
+    </filter>
+    <clipPath id="squircleClip">
+      <rect x="100" y="100" width="824" height="824" rx="186"/>
+    </clipPath>
+
+    <radialGradient id="sensorPanel" cx="0.42" cy="0.34" r="0.68">
+      <stop offset="0" stop-color="#252B3E"/>
+      <stop offset="0.58" stop-color="#10131C"/>
+      <stop offset="1" stop-color="#07080D"/>
+    </radialGradient>
+    <linearGradient id="sensorGlare" x1="0.1" y1="0" x2="0.6" y2="0.7">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.14"/>
+      <stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0.02"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="eyeGlow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D8E2F6"/>
+    </linearGradient>
+  </defs>
+
+  <!-- macOS icon squircle base (Amical / KeyLens sister-app frame) -->
+  <g>
+    <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#bgGrad)"/>
+    <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#topSheen)"/>
+    <g clip-path="url(#squircleClip)" opacity="0.24">
+      <rect x="116" y="116" width="792" height="792" rx="170" fill="none"
+            stroke="url(#rainbowRim)" stroke-width="34" filter="url(#glowSoft)"/>
+    </g>
+    <rect x="116" y="116" width="792" height="792" rx="170" fill="none"
+          stroke="url(#rainbowRim)" stroke-width="24"/>
+    <rect x="142" y="142" width="740" height="740" rx="148" fill="none"
+          stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="2.5"/>
+  </g>
+
+
+  <!-- Dark optical glass sensor panel inside the viewfinder -->
+  <g>
+    <rect x="234" y="234" width="532" height="532" rx="110" fill="url(#sensorPanel)"
+          stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="3"/>
+    <path d="M 238 344 Q 238 238 344 238 L 656 238 Q 748 238 762 326 C 610 356 410 412 238 492 Z"
+          fill="url(#sensorGlare)"/>
+  </g>
+
+  <!-- Unified-spectrum rainbow ambient bloom behind viewfinder brackets -->
+  <g fill="none" stroke="url(#rainbowUnified)" stroke-width="46" stroke-linecap="round"
+     opacity="0.36" filter="url(#glowSoft)">
+    <path d="M 234 382 L 234 304 Q 234 234 304 234 L 382 234"/>
+    <path d="M 618 234 L 696 234 Q 766 234 766 304 L 766 382"/>
+    <path d="M 234 618 L 234 696 Q 234 766 304 766 L 382 766"/>
+  </g>
+
+  <!-- Crisp Unified-Spectrum Rainbow Face-Tracking Viewfinder Brackets -->
+  <g fill="none" stroke="url(#rainbowUnified)" stroke-width="34" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 234 382 L 234 304 Q 234 234 304 234 L 382 234"/>
+    <path d="M 618 234 L 696 234 Q 766 234 766 304 L 766 382"/>
+    <path d="M 234 618 L 234 696 Q 234 766 304 766 L 382 766"/>
+  </g>
+
+  <!-- Minimalist Face-Pose Landmark Cues (positioned slightly upper-left so cursor breathes) -->
+  <g>
+    <!-- Subtle MediaPipe optical axis crosshair -->
+    <path d="M 386 430 L 552 430 M 469 354 L 469 532" stroke="#FFFFFF"
+          stroke-opacity="0.09" stroke-width="5" stroke-linecap="round"/>
+    <!-- Subtle upper nod-motion arc -->
+    <path d="M 414 326 Q 469 294 524 326" fill="none" stroke="#FFFFFF"
+          stroke-opacity="0.42" stroke-width="12" stroke-linecap="round"/>
+    <!-- Calm luminous pill eyes -->
+    <rect x="372" y="382" width="38" height="88" rx="19" fill="url(#eyeGlow)"/>
+    <rect x="528" y="382" width="38" height="88" rx="19" fill="url(#eyeGlow)"/>
+    <!-- Gentle nod-smile contour in unified rainbow -->
+    <path d="M 398 544 Q 469 606 540 544" fill="none" stroke="url(#rainbowUnified)"
+          stroke-width="26" stroke-linecap="round"/>
+  </g>
+
+  <!-- Crisp sculpted macOS cursor cleanly seated in the open bottom-right corner -->
+  <g filter="url(#cursorShadow)">
+    <path d="M 564 524 L 564 794 L 632 728 L 680 826 L 732 800 L 684 702 L 778 702 Z"
+          fill="#06070B" stroke="#06070B" stroke-width="26" stroke-linejoin="round"/>
+    <path d="M 564 524 L 564 794 L 632 728 L 680 826 L 732 800 L 684 702 L 778 702 Z"
+          fill="url(#cursorFill)" stroke="#FFFFFF" stroke-width="7" stroke-linejoin="round"/>
+  </g>
+</svg>

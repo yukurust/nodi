@@ -26,7 +26,7 @@ render 1024 "$ICONSET/icon_512x512@2x.png"
 
 iconutil -c icns "$ICONSET" -o "$ASSETS/AppIcon.icns"
 cp "$ICONSET/icon_512x512@2x.png" "$ASSETS/icon-1024.png"
-render 64 "$ASSETS/menubar-icon.png"
+rsvg-convert -w 64 -h 64 "$ASSETS/menubar-icon.svg" -o "$ASSETS/menubar-icon.png"
 rm -rf "$(dirname "$ICONSET")"
 
 echo "Wrote $ASSETS/AppIcon.icns, $ASSETS/icon-1024.png, $ASSETS/menubar-icon.png"

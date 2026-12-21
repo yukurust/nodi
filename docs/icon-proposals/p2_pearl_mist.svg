@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <!-- P2: Milky pearl pastel rainbow (ultra-soft, high-luminance airy pastel) -->
+
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#14151B"/>
+      <stop offset="0.50" stop-color="#09090D"/>
+      <stop offset="1" stop-color="#040406"/>
+    </linearGradient>
+    <radialGradient id="topSheen" cx="0.5" cy="0.08" r="0.72">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.09"/>
+      <stop offset="0.45" stop-color="#FFFFFF" stop-opacity="0.015"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="softGlow" filterUnits="userSpaceOnUse" x="100" y="100" width="824" height="824">
+      <feGaussianBlur stdDeviation="22"/>
+    </filter>
+    <!-- Unified mask of all inner artwork so the pastel rainbow spans the entire composition cleanly -->
+    <mask id="artMask" maskUnits="userSpaceOnUse" x="100" y="100" width="824" height="824">
+      <rect x="100" y="100" width="824" height="824" fill="#000000"/>
+      <!-- Peeking eyes & mouth (bottom-left, no head outline) -->
+      <g transform="translate(306, 722) rotate(12) scale(1.10)">
+        <rect x="-102" y="-94" width="54" height="90" rx="27" fill="#FFFFFF"/>
+        <rect x="48" y="-94" width="54" height="90" rx="27" fill="#FFFFFF"/>
+        <path d="M -98 26 Q 0 112 98 26" fill="none" stroke="#FFFFFF"
+              stroke-width="29" stroke-linecap="round"/>
+      </g>
+      <!-- 4 progressively sized dots sweeping smoothly along the quadratic continuation of the smile -->
+      <circle cx="488.2" cy="713.6" r="17" fill="#FFFFFF"/>
+      <circle cx="558.8" cy="643.7" r="20" fill="#FFFFFF"/>
+      <circle cx="625.4" cy="561.5" r="23.5" fill="#FFFFFF"/>
+      <circle cx="689.1" cy="468.2" r="27" fill="#FFFFFF"/>
+      <!-- Springing macOS pointer cursor whose tail & tip align cleanly with the curve tangent -->
+      <g transform="translate(784.0, 307.5) rotate(30)">
+        <path d="M 0.0 -121.5 L -86.5 53.4 L -21.6 33.9 L -20.6 96.8 L 20.6 96.8 L 21.6 30.0 L 86.5 44.3 Z"
+              fill="#FFFFFF" stroke="#FFFFFF" stroke-width="6" stroke-linejoin="round"/>
+      </g>
+    </mask>
+
+    <linearGradient id="pastelAll" gradientUnits="userSpaceOnUse" x1="210" y1="814" x2="824" y2="200">
+      <stop offset="0" stop-color="#E0C8FF"/>
+      <stop offset="0.20" stop-color="#B6DAFF"/>
+      <stop offset="0.39" stop-color="#B0F4E6"/>
+      <stop offset="0.58" stop-color="#D6F7C2"/>
+      <stop offset="0.74" stop-color="#FEF4BA"/>
+      <stop offset="0.88" stop-color="#FFD4C0"/>
+      <stop offset="1" stop-color="#FFC2DE"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Frameless Amical-style obsidian squircle (no outer border) -->
+  <g>
+    <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#bgGrad)"/>
+    <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#topSheen)"/>
+  </g>
+  <!-- Subtle airy pastel glow behind the rainbow artwork -->
+  <g opacity="0.28" filter="url(#softGlow)">
+    <rect x="100" y="100" width="824" height="824" fill="url(#pastelAll)" mask="url(#artMask)"/>
+  </g>
+  <!-- Crisp pastel-rainbow artwork across eyes, smile, 4 dots, and cursor -->
+  <rect x="100" y="100" width="824" height="824" fill="url(#pastelAll)" mask="url(#artMask)"/>
+
+</svg>

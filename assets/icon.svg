@@ -1,48 +1,66 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   <defs>
-    <!-- Amical-inspired Nodi icon: black rounded square, rainbow rim, rainbow N monogram
-         framed by upper/lower nodding-motion arcs (head nodding up and down). -->
-    <linearGradient id="rainbowRim" x1="0.05" y1="0.95" x2="0.95" y2="0.05">
-      <stop offset="0" stop-color="#C13CF0"/>
-      <stop offset="0.18" stop-color="#4D5BFF"/>
-      <stop offset="0.36" stop-color="#22C7F2"/>
-      <stop offset="0.52" stop-color="#3EDB7A"/>
-      <stop offset="0.68" stop-color="#F4E33D"/>
-      <stop offset="0.84" stop-color="#FF9A2E"/>
-      <stop offset="1" stop-color="#FF4E78"/>
+    <!-- Nodi app icon: frameless obsidian squircle with Amical-style soft pastel rainbow
+         across all inner artwork (eyes-and-mouth-only peeking smiley, 4 smooth-arc dots
+         flowing continuously from the smile, and tangent-aligned springing macOS pointer cursor). -->
+
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#14151B"/>
+      <stop offset="0.50" stop-color="#09090D"/>
+      <stop offset="1" stop-color="#040406"/>
     </linearGradient>
-    <linearGradient id="rainbowGlyph" x1="0.1" y1="0.9" x2="0.9" y2="0.1">
-      <stop offset="0" stop-color="#8E4BFF"/>
-      <stop offset="0.25" stop-color="#3E7BFF"/>
-      <stop offset="0.45" stop-color="#2FD4E8"/>
-      <stop offset="0.62" stop-color="#5BEA7C"/>
-      <stop offset="0.78" stop-color="#F5E441"/>
-      <stop offset="0.92" stop-color="#FF9838"/>
-      <stop offset="1" stop-color="#FF5A7C"/>
-    </linearGradient>
-    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.08"/>
-      <stop offset="0.45" stop-color="#FFFFFF" stop-opacity="0"/>
-      <stop offset="1" stop-color="#000000" stop-opacity="0.18"/>
+    <radialGradient id="topSheen" cx="0.5" cy="0.08" r="0.72">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.09"/>
+      <stop offset="0.45" stop-color="#FFFFFF" stop-opacity="0.015"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="softGlow" filterUnits="userSpaceOnUse" x="100" y="100" width="824" height="824">
+      <feGaussianBlur stdDeviation="22"/>
+    </filter>
+    <!-- Unified mask of all inner artwork so the pastel rainbow spans the entire composition cleanly -->
+    <mask id="artMask" maskUnits="userSpaceOnUse" x="100" y="100" width="824" height="824">
+      <rect x="100" y="100" width="824" height="824" fill="#000000"/>
+      <!-- Peeking eyes & mouth (bottom-left, no head outline) -->
+      <g transform="translate(306, 722) rotate(12) scale(1.10)">
+        <rect x="-102" y="-94" width="54" height="90" rx="27" fill="#FFFFFF"/>
+        <rect x="48" y="-94" width="54" height="90" rx="27" fill="#FFFFFF"/>
+        <path d="M -98 26 Q 0 112 98 26" fill="none" stroke="#FFFFFF"
+              stroke-width="29" stroke-linecap="round"/>
+      </g>
+      <!-- 4 progressively sized dots sweeping smoothly along the quadratic continuation of the smile -->
+      <circle cx="488.2" cy="713.6" r="17" fill="#FFFFFF"/>
+      <circle cx="558.8" cy="643.7" r="20" fill="#FFFFFF"/>
+      <circle cx="625.4" cy="561.5" r="23.5" fill="#FFFFFF"/>
+      <circle cx="689.1" cy="468.2" r="27" fill="#FFFFFF"/>
+      <!-- Springing macOS pointer cursor whose tail & tip align cleanly with the curve tangent -->
+      <g transform="translate(784.0, 307.5) rotate(30)">
+        <path d="M 0.0 -121.5 L -86.5 53.4 L -21.6 33.9 L -20.6 96.8 L 20.6 96.8 L 21.6 30.0 L 86.5 44.3 Z"
+              fill="#FFFFFF" stroke="#FFFFFF" stroke-width="6" stroke-linejoin="round"/>
+      </g>
+    </mask>
+
+    <linearGradient id="pastelAll" gradientUnits="userSpaceOnUse" x1="210" y1="814" x2="824" y2="200">
+      <stop offset="0" stop-color="#D2B0FF"/>
+      <stop offset="0.20" stop-color="#98C8FF"/>
+      <stop offset="0.39" stop-color="#90EDD8"/>
+      <stop offset="0.58" stop-color="#C8F2AC"/>
+      <stop offset="0.74" stop-color="#FDEEA2"/>
+      <stop offset="0.88" stop-color="#FFC0A6"/>
+      <stop offset="1" stop-color="#FFACD2"/>
     </linearGradient>
   </defs>
 
-  <!-- macOS app icon grid: rounded square centered with transparent padding. -->
+  <!-- Frameless Amical-style obsidian squircle (no outer border) -->
   <g>
-    <rect x="100" y="100" width="824" height="824" rx="186" fill="#050506"/>
-    <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#sheen)"/>
-    <rect x="118" y="118" width="788" height="788" rx="170" fill="none"
-          stroke="url(#rainbowRim)" stroke-width="26"/>
-    <rect x="144" y="144" width="736" height="736" rx="148" fill="none"
-          stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="2"/>
+    <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#bgGrad)"/>
+    <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#topSheen)"/>
   </g>
+  <!-- Subtle airy pastel glow behind the rainbow artwork -->
+  <g opacity="0.28" filter="url(#softGlow)">
+    <rect x="100" y="100" width="824" height="824" fill="url(#pastelAll)" mask="url(#artMask)"/>
+  </g>
+  <!-- Crisp pastel-rainbow artwork across eyes, smile, 4 dots, and cursor -->
+  <rect x="100" y="100" width="824" height="824" fill="url(#pastelAll)" mask="url(#artMask)"/>
 
-  <!-- Center: a bold rounded N monogram (Nodi) with nod up/down motion arcs above and below.
-       The arcs stay separate from the N so the letter reads cleanly at 16 px. -->
-  <g fill="none" stroke="url(#rainbowGlyph)" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M 322 742 L 322 282 L 702 742 L 702 282" stroke-width="82"/>
-    <path d="M 350 214 Q 512 150 674 214" stroke-width="42"/>
-    <path d="M 350 810 Q 512 874 674 810" stroke-width="42"/>
-  </g>
 </svg>

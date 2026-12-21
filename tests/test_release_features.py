@@ -103,6 +103,55 @@ def test_new_icon_assets_exist_and_include_sources():
     assert menubar_png.startswith(b"\x89PNG\r\n\x1a\n")
 
 
+def test_icon_geometry_connects_smile_dots_and_cursor_smoothly():
+    import itertools
+    import math
+    import re
+    import xml.etree.ElementTree as ET
+
+    root = ET.fromstring((Path(__file__).parents[1] / "assets" / "icon.svg").read_text())
+    ns = {"svg": "http://www.w3.org/2000/svg"}
+    mask = root.find(".//svg:mask[@id='artMask']", ns)
+    assert mask is not None
+
+    dots = [
+        (float(c.attrib["cx"]), float(c.attrib["cy"]), float(c.attrib["r"]))
+        for c in mask.findall("svg:circle", ns)
+    ]
+    assert len(dots) == 4
+    # Dots sweep monotonically up-right and grow smoothly toward the cursor.
+    for (x1, y1, r1), (x2, y2, r2) in itertools.pairwise(dots):
+        assert x2 > x1 and y2 < y1 and r2 > r1
+
+    # Extract cursor transform translate(cx, cy) rotate(ang) and tail base in world space.
+    groups = mask.findall("svg:g", ns)
+    assert len(groups) == 2
+    cursor_g = groups[1]
+    m = re.match(
+        r"translate\(\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\)\s*rotate\(\s*([-\d.]+)\s*\)",
+        cursor_g.attrib["transform"],
+    )
+    assert m is not None
+    cur_x, cur_y, cur_rot = float(m.group(1)), float(m.group(2)), float(m.group(3))
+
+    # Tail base sits at local (0, +96.8); verify it continues smoothly above-right of Dot 4
+    # and that the dot4 -> tail direction matches the cursor's heading within 6 degrees.
+    rad = math.radians(cur_rot)
+    tail_x = cur_x - 96.8 * math.sin(rad)
+    tail_y = cur_y + 96.8 * math.cos(rad)
+    dot4_x, dot4_y, _ = dots[-1]
+    assert tail_x > dot4_x and tail_y < dot4_y
+    approach_ang = math.degrees(math.atan2(tail_x - dot4_x, -(tail_y - dot4_y)))
+    assert abs(approach_ang - cur_rot) < 6.0
+
+    # Segment angles along the 4 dots turn monotonically (no S-bend / kink) into the cursor.
+    seg_angs = [
+        math.degrees(math.atan2(x2 - x1, -(y2 - y1)))
+        for (x1, y1, _), (x2, y2, _) in itertools.pairwise(dots)
+    ]
+    assert seg_angs[0] > seg_angs[1] > seg_angs[2] >= approach_ang >= cur_rot - 2.0
+
+
 def test_build_script_targets_nodi_bundle():
     script = (Path(__file__).parents[1] / "scripts" / "build_app.sh").read_text()
     assert "--name Nodi" in script

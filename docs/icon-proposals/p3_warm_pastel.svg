@@ -20,20 +20,20 @@
     <mask id="artMask" maskUnits="userSpaceOnUse" x="100" y="100" width="824" height="824">
       <rect x="100" y="100" width="824" height="824" fill="#000000"/>
       <!-- Peeking eyes & mouth (bottom-left, no head outline) -->
-      <g transform="translate(314, 728) rotate(15) scale(1.12)">
+      <g transform="translate(306, 722) rotate(12) scale(1.10)">
         <rect x="-102" y="-94" width="54" height="90" rx="27" fill="#FFFFFF"/>
         <rect x="48" y="-94" width="54" height="90" rx="27" fill="#FFFFFF"/>
         <path d="M -98 26 Q 0 112 98 26" fill="none" stroke="#FFFFFF"
               stroke-width="29" stroke-linecap="round"/>
       </g>
-      <!-- 4 clean spaced dots curving up-right -->
-      <circle cx="458" cy="554" r="15" fill="#FFFFFF"/>
-      <circle cx="516" cy="478" r="18" fill="#FFFFFF"/>
-      <circle cx="584" cy="412" r="21" fill="#FFFFFF"/>
-      <circle cx="658" cy="360" r="24" fill="#FFFFFF"/>
-      <!-- Springing macOS pointer cursor -->
-      <g transform="translate(772, 276) rotate(44)">
-        <path d="M 0 -116 L -76 72 L -10 42 L 16 108 L 54 92 L 28 26 L 96 26 Z"
+      <!-- 4 progressively sized dots sweeping smoothly along the quadratic continuation of the smile -->
+      <circle cx="488.2" cy="713.6" r="17" fill="#FFFFFF"/>
+      <circle cx="558.8" cy="643.7" r="20" fill="#FFFFFF"/>
+      <circle cx="625.4" cy="561.5" r="23.5" fill="#FFFFFF"/>
+      <circle cx="689.1" cy="468.2" r="27" fill="#FFFFFF"/>
+      <!-- Springing macOS pointer cursor whose tail & tip align cleanly with the curve tangent -->
+      <g transform="translate(784.0, 307.5) rotate(30)">
+        <path d="M 0.0 -121.5 L -86.5 53.4 L -21.6 33.9 L -20.6 96.8 L 20.6 96.8 L 21.6 30.0 L 86.5 44.3 Z"
               fill="#FFFFFF" stroke="#FFFFFF" stroke-width="6" stroke-linejoin="round"/>
       </g>
     </mask>

@@ -138,6 +138,7 @@ class HotkeyConfig:
     left_click: str = ""
     right_click: str = ""
     middle_click: str = ""
+    toggle_drag: str = ""
     warnings: tuple[str, ...] = field(default=(), compare=False, repr=False)
 
     def to_action_specs(self) -> dict[str, str]:
@@ -233,6 +234,7 @@ _HOTKEY_FIELD_BY_ACTION: dict[str, str] = {
     "left-click": "left_click",
     "right-click": "right_click",
     "middle-click": "middle_click",
+    "toggle-drag": "toggle_drag",
 }
 
 

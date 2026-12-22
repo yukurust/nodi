@@ -72,6 +72,32 @@ class ClickEmitter:
             log.debug("could not query Accessibility for click output", exc_info=True)
             return None
 
+    def drag(self, phase: str, point: tuple[float, float] | None = None) -> str | None:
+        """Post one left drag event. Always attempt release, even after AX changes."""
+        if phase == "down" and self._trusted() is False:
+            return "no Accessibility permission"
+        try:
+            q = self._load_quartz()
+            kind = {
+                "down": q.kCGEventLeftMouseDown,
+                "move": q.kCGEventLeftMouseDragged,
+                "up": q.kCGEventLeftMouseUp,
+            }[phase]
+            if point is None:
+                location = q.CGEventGetLocation(q.CGEventCreate(None))
+                point = (float(location.x), float(location.y))
+            event = q.CGEventCreateMouseEvent(None, kind, point, q.kCGMouseButtonLeft)
+            if event is None:
+                return "could not create drag event"
+            q.CGEventSetIntegerValueField(
+                event, q.kCGEventSourceUserData, SELF_GENERATED_EVENT_USER_DATA
+            )
+            # Post downstream of HID so physical button polling ignores our hold.
+            q.CGEventPost(q.kCGSessionEventTap, event)
+        except Exception as e:
+            return str(e) or type(e).__name__
+        return None
+
     def emit(self, button: int) -> str | None:
         """Post one click; returns ``None`` on success or a human-readable error string."""
         number = int(button)
@@ -117,7 +143,7 @@ class ClickEmitter:
                         )
                     except Exception:
                         log.debug("could not tag synthesized click event", exc_info=True)
-                q.CGEventPost(q.kCGHIDEventTap, click_event)
+                q.CGEventPost(q.kCGSessionEventTap, click_event)
                 if event_type == down_type:
                     self._sleep(0.01)
         except Exception as e:

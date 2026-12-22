@@ -433,7 +433,8 @@ class _FakeQuartz:
     kCGMouseButtonLeft = 0
     kCGMouseButtonRight = 1
     kCGMouseButtonCenter = 2
-    kCGHIDEventTap = 0
+    kCGSessionEventTap = 1
+    kCGEventLeftMouseDragged = 6
     kCGEventSourceUserData = 42
 
     def __init__(self):
@@ -475,7 +476,7 @@ def test_click_emitter_posts_marked_down_up_pairs_at_cursor():
             (42, clicker.SELF_GENERATED_EVENT_USER_DATA),
             (42, clicker.SELF_GENERATED_EVENT_USER_DATA),
         ]
-        assert all(tap == 0 for tap, _ in q.posted)
+        assert all(tap == q.kCGSessionEventTap for tap, _ in q.posted)
     emitter = ClickEmitter(
         trusted_checker=lambda: True, quartz=_FakeQuartz(), sleep=lambda _s: None
     )
@@ -598,10 +599,10 @@ def test_self_generated_click_events_do_not_trigger_input_guard():
         assert guard.handle_event(FakeEvent(1)) is True
         # Nodi's tagged synthesized click is ignored.
         assert guard.handle_event(FakeEvent(1, cg=object())) is False
-        # The short suppression window also ignores untagged events while posting.
-        guard.suppress_briefly(0.2)
-        assert guard.handle_event(FakeEvent(1)) is False
-        clock[0] += 0.3
+        assert guard.handle_event(FakeEvent(6, dx=3, cg=object())) is False
+        assert guard.handle_event(FakeEvent(2, cg=object())) is False
+        # A physical event immediately after our output must still count.
+        assert guard.handle_event(FakeEvent(6, dx=3)) is True
         assert guard.handle_event(FakeEvent(1)) is True
     finally:
         if previous is None:
@@ -610,7 +611,7 @@ def test_self_generated_click_events_do_not_trigger_input_guard():
             sys.modules["Quartz"] = previous
 
 
-def test_controller_click_suppresses_input_guard(make):
+def test_controller_click_does_not_blind_input_guard(make):
     class FakeGuard:
         def __init__(self):
             self.suppressed = []
@@ -635,7 +636,7 @@ def test_controller_click_suppresses_input_guard(make):
         click_emitter=emitter,
     )
     assert ctrl.request_click(0) is True
-    assert guard.suppressed == [0.25]
+    assert guard.suppressed == []
 
 
 # --- UI integration ---------------------------------------------------------
@@ -792,3 +793,67 @@ def test_click_bindings_dispatch_through_background_trigger(make, tmp_path):
     assert app._hotkey.dispatch(79, 0) == "left_click"  # F18
     assert app._hotkey.dispatch(80, 0) == "right_click"  # F19
     assert len(q.posted) == 4
+
+
+def test_drag_shortcut_posts_tagged_moves_and_drops_once(make):
+    q = _FakeQuartz()
+    emitter = ClickEmitter(trusted_checker=lambda: True, quartz=q)
+    ctrl, cursor, sim = make(_fast_config(), has_saved=True, click_emitter=emitter)
+    keys = HotkeyConfig.from_action_specs({"toggle-drag": "F18", "left-click": "F17"})
+    hotkey = GlobalHotkey(
+        bindings=keys.bindings(), on_action=lambda action: dispatch_command(ctrl, action)
+    )
+    sim.hold(0, 0, 0.4)
+    before = len(cursor.moves)
+    assert hotkey.dispatch(79, 0) == "toggle-drag"
+    assert hotkey.dispatch(79, 0, True) is None
+    assert not ctrl.request_click(0)
+    sim.hold(0.1, 0, 0.3)
+    assert len(cursor.moves) == before
+    assert hotkey.dispatch(79, 0) == "toggle-drag"
+    assert not ctrl.request_end_drag()
+    kinds = [event["type"] for _, event in q.posted]
+    assert kinds[0] == 1 and kinds[-1] == 2 and set(kinds[1:-1]) == {6}
+    assert all(tap == q.kCGSessionEventTap for tap, _ in q.posted)
+    assert q.fields == [(42, clicker.SELF_GENERATED_EVENT_USER_DATA)] * len(kinds)
+    assert ctrl.request_click(0)
+
+
+@pytest.mark.parametrize("action", ["pause", "stop", "loss", "guard", "disable", "esc", "reload"])
+def test_drag_interruption_releases_once(make, action):
+    q = _FakeQuartz()
+    emitter = ClickEmitter(trusted_checker=lambda: True, quartz=q)
+    ctrl, _, sim = make(_fast_config(), has_saved=True, click_emitter=emitter)
+    sim.hold(0, 0, 0.4)
+    assert ctrl.request_toggle_drag()
+    hotkey = GlobalHotkey()
+    hotkey.on_escape = ctrl.request_end_drag
+    {
+        "pause": ctrl.request_pause,
+        "stop": ctrl.stop,
+        "loss": lambda: sim.frame(None),
+        "guard": ctrl.note_pointer_input,
+        "disable": lambda: ctrl.request_set_click_output(False),
+        "esc": lambda: hotkey.dispatch(53, 0),
+        "reload": lambda: ctrl.request_reload(Config()),
+    }[action]()
+    assert [event["type"] for _, event in q.posted] == [1, 2]
+    ctrl.stop()
+    assert len(q.posted) == 2
+    assert not ctrl.request_toggle_drag()
+
+
+def test_drag_denied_and_failed_release_retried(make, monkeypatch):
+    q = _FakeQuartz()
+    emitter = ClickEmitter(trusted_checker=lambda: False, quartz=q)
+    ctrl, _, sim = make(_fast_config(), has_saved=True, click_emitter=emitter)
+    sim.hold(0, 0, 0.4)
+    assert not ctrl.request_toggle_drag()
+    assert not q.posted
+    monkeypatch.setattr(emitter, "_trusted_checker", lambda: True)
+    assert ctrl.request_toggle_drag()
+    with monkeypatch.context() as patch:
+        patch.setattr(q, "CGEventCreateMouseEvent", lambda *args: None)
+        assert not ctrl.request_end_drag()
+    sim.hold(0, 0, 0.1)
+    assert [event["type"] for _, event in q.posted] == [1, 2]

@@ -466,6 +466,7 @@ HOTKEY_ACTIONS: tuple[HotkeyAction, ...] = (
     HotkeyAction("left-click", result_alias="left_click"),
     HotkeyAction("right-click", result_alias="right_click"),
     HotkeyAction("middle-click", result_alias="middle_click"),
+    HotkeyAction("toggle-drag"),
 )
 
 HOTKEY_ACTION_IDS: tuple[str, ...] = tuple(action.action_id for action in HOTKEY_ACTIONS)
@@ -675,6 +676,7 @@ class GlobalHotkey:
         mouse_triggers_enabled: bool = False,
     ):
         self._on_action = on_action
+        self.on_escape: Callable[[], bool] | None = None
         self._callbacks: dict[str, Callable[[], None]] = {}
         for action_id, callback in (
             ("toggle-pause", on_pause),
@@ -692,6 +694,7 @@ class GlobalHotkey:
         self._mouse_triggers_enabled = bool(mouse_triggers_enabled)
         self._monitor = None
         self._key_up_monitor = None
+        self._local_escape_monitor = None
         self._mouse_monitors: list[Any] = []
         self._held_action: str | None = None
         self._held_keycode: int | None = None
@@ -738,6 +741,8 @@ class GlobalHotkey:
         """Match a key event against current bindings and invoke its callback; returns action."""
         with self._lock:
             bindings = self._bindings
+        if keycode == 53 and self.on_escape and self.on_escape():
+            return "cancel-drag"
         for action in HOTKEY_ACTIONS:
             binding = bindings.get(action.action_id)
             if binding is None or not binding.matches(keycode, modifier_flags, is_repeat):
@@ -864,6 +869,16 @@ class GlobalHotkey:
                 except Exception:
                     log.exception("hotkey handler failed")
 
+            def _local_escape(event):
+                if event.keyCode() == 53 and self.on_escape:
+                    self.on_escape()
+                return event
+
+            if self.on_escape:
+                add_local = AppKit.NSEvent.addLocalMonitorForEventsMatchingMask_handler_
+                self._local_escape_monitor = add_local(
+                    AppKit.NSEventMaskKeyDown, _local_escape
+                )
             self._monitor = AppKit.NSEvent.addGlobalMonitorForEventsMatchingMask_handler_(
                 AppKit.NSEventMaskKeyDown, _dispatch_down
             )
@@ -883,8 +898,10 @@ class GlobalHotkey:
         try:
             import AppKit
 
+            from .input_guard import is_self_generated
+
             def _dispatch_mouse_down(event):
-                if not self._mouse_triggers_enabled:
+                if not self._mouse_triggers_enabled or is_self_generated(event):
                     return
                 try:
                     self.dispatch_mouse(int(event.buttonNumber()), int(event.modifierFlags()))
@@ -892,7 +909,7 @@ class GlobalHotkey:
                     log.exception("mouse trigger handler failed")
 
             def _dispatch_mouse_up(event):
-                if not self._mouse_triggers_enabled:
+                if not self._mouse_triggers_enabled or is_self_generated(event):
                     return
                 try:
                     self.dispatch_mouse_up(int(event.buttonNumber()))
@@ -936,14 +953,16 @@ class GlobalHotkey:
 
     def uninstall(self) -> None:
         self._remove_mouse_monitors()
-        if self._monitor is not None or self._key_up_monitor is not None:
+        monitors = (self._monitor, self._key_up_monitor, self._local_escape_monitor)
+        if any(m is not None for m in monitors):
             try:
                 import AppKit
 
-                for monitor in (self._monitor, self._key_up_monitor):
+                for monitor in monitors:
                     if monitor is not None:
                         AppKit.NSEvent.removeMonitor_(monitor)
             except Exception:
                 log.debug("could not remove hotkey monitor", exc_info=True)
             self._monitor = None
             self._key_up_monitor = None
+            self._local_escape_monitor = None

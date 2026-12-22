@@ -160,6 +160,8 @@ class Controller:
         self._dark_active = False
         self._input_guard = input_guard_monitor
         self._guard_active = False
+        self._dragging = False
+        self._release_pending = False
         self._click_emitter = click_emitter or ClickEmitter()
         self._click_warning: str | None = None
         if self._input_guard is not None:
@@ -374,6 +376,7 @@ class Controller:
             self._fine_requested = False
             self._user_paused = True
             self._halt = True
+            self._end_drag_locked()
             self._commands.append(("pause", None))
 
     def request_resume(self) -> None:
@@ -394,6 +397,7 @@ class Controller:
                 self._fine_requested = False
                 self._user_paused = True
                 self._halt = True
+                self._end_drag_locked()
                 self._commands.append(("pause", None))
 
     def request_recenter(self) -> None:
@@ -402,6 +406,7 @@ class Controller:
             self._fine_requested = False
             self._user_paused = False
             self._halt = True
+            self._end_drag_locked()
             self._commands.append(("recenter", None))
 
     def request_simple_calibrate(self) -> None:
@@ -410,6 +415,7 @@ class Controller:
             self._fine_requested = False
             self._user_paused = False
             self._halt = True
+            self._end_drag_locked()
             self._commands.append(("simple_calibrate", None))
 
     def request_recalibrate(self) -> None:
@@ -417,6 +423,7 @@ class Controller:
             self._fine_requested = False
             self._user_paused = False
             self._halt = True
+            self._end_drag_locked()
             self._commands.append(("recalibrate", None))
 
     def request_set_magnet(self, enabled: bool) -> None:
@@ -454,6 +461,8 @@ class Controller:
             )
             if val:
                 self._click_warning = None
+            else:
+                self._end_drag_locked()
             self._commands.append(("set_click_output", val))
 
     def request_set_click_triggers(self, enabled: bool) -> None:
@@ -488,6 +497,33 @@ class Controller:
                 except Exception:
                     log.debug("could not start Cornix monitor", exc_info=True)
 
+    def _end_drag_locked(self) -> bool:
+        if not self._dragging:
+            return False
+        error = self._click_emitter.drag("up")
+        self._release_pending = self._dragging = bool(error)
+        if error:
+            self._click_warning = error
+        return not error
+
+    def request_end_drag(self) -> bool:
+        with self._lock:
+            return self._end_drag_locked()
+
+    def request_toggle_drag(self) -> bool:
+        with self._lock:
+            if self._dragging:
+                return self._end_drag_locked()
+            if (
+                self._halt or self._stopped or self.state != State.RUNNING
+                or self._lost_since is not None or self._awaiting_initial_neutral
+                or not self.config.click_output.enabled
+            ):
+                return False
+            self._click_warning = self._click_emitter.drag("down")
+            self._dragging = self._click_warning is None
+            return self._dragging
+
     def request_click(self, button: int) -> bool:
         """Synthesize a click at the current cursor position when click output is enabled."""
         number = int(button)
@@ -495,22 +531,9 @@ class Controller:
             log.warning("unsupported click button %r", button)
             return False
         with self._lock:
-            enabled = self.config.click_output.enabled
-            stopped = self._stopped
-        if not enabled:
-            log.info("click output is disabled in config; ignoring click")
-            return False
-        if stopped:
-            return False
-        if self._input_guard is not None:
-            suppressor = getattr(self._input_guard, "suppress_briefly", None)
-            if callable(suppressor):
-                try:
-                    suppressor(0.25)
-                except Exception:
-                    log.debug("could not suppress input guard for click", exc_info=True)
-        error = self._click_emitter.emit(number)
-        with self._lock:
+            if self._stopped or not self.config.click_output.enabled or self._dragging:
+                return False
+            error = self._click_emitter.emit(number)
             self._click_warning = error
         if error:
             log.warning(
@@ -583,9 +606,11 @@ class Controller:
         with self._lock:
             if not self._stopped and self.config.input_guard.enabled:
                 self._halt = True
+                self._end_drag_locked()
 
     def request_reload(self, config: Config, *, has_saved_calibration: bool = True) -> None:
         with self._lock:
+            self._end_drag_locked()
             self._magnet_requested = config.magnet.enabled
             self._commands.append(("reload", (config, has_saved_calibration)))
 
@@ -599,6 +624,7 @@ class Controller:
         """Permanently stop moving the cursor (quit)."""
         with self._lock:
             self._halt = True
+            self._end_drag_locked()
             self._stopped = True
             self._fine_requested = False
         self._clear_fine_worker_state()
@@ -627,6 +653,8 @@ class Controller:
 
     # ------------------------------------------------------------------ main entry
     def process(self, pose: Pose | None, now: float) -> FrameResult:
+        if self._release_pending:
+            self.request_end_drag()
         self._drain_commands(now)
         self._ensure_cornix_started()
         self._ensure_ambient_light_started()
@@ -669,6 +697,7 @@ class Controller:
             return FrameResult(state, pose)
 
         if pose is None:
+            self.request_end_drag()
             self._clear_fine()
             if self._awaiting_initial_neutral:
                 self._initial_stabilizer.update(None, now)
@@ -706,6 +735,8 @@ class Controller:
     def _set_halt(self, value: bool) -> None:
         with self._lock:
             self._halt = value or self._stopped
+            if self._halt:
+                self._end_drag_locked()
 
     def _set_state(self, state: State) -> None:
         if state != self.state:
@@ -792,6 +823,12 @@ class Controller:
         settings = self.config.input_guard
         if monitor is None or not settings.enabled:
             return False
+        try:
+            system_active = getattr(monitor, "system_input_active", None)
+            if system_active and system_active():
+                return True
+        except Exception:
+            log.debug("system input check failed", exc_info=True)
         try:
             if monitor.warning:
                 return False
@@ -1338,6 +1375,15 @@ class Controller:
         with self._lock:
             if self._halt or self._stopped:
                 return False
-            self._cursor.move_to(*target)
+            if self._dragging:
+                if self._release_pending:
+                    return False
+                error = self._click_emitter.drag("move", target)
+                if error:
+                    self._click_warning = error
+                    self._end_drag_locked()
+                    return False
+            else:
+                self._cursor.move_to(*target)
         self._last_target = target
         return True

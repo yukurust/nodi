@@ -34,6 +34,7 @@ TRIGGER_ACTIONS = (
     "left-click",
     "right-click",
     "middle-click",
+    "toggle-drag",
     "status",
 )
 
@@ -95,6 +96,10 @@ def dispatch_command(
     if cmd == "toggle-guard":
         controller.request_toggle_input_guard()
         return "ok: toggled input guard"
+    if cmd == "toggle-drag":
+        if controller.request_toggle_drag():
+            return "ok: toggle-drag"
+        return f"error: {controller.click_warning or 'drag unavailable'}"
     if cmd in ("left-click", "right-click", "middle-click"):
         button = {
             "left-click": 0,

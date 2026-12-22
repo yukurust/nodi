@@ -1054,3 +1054,53 @@ def test_app_save_guard_exclusions_persists_and_applies_live(tmp_path, make):
     assert path.read_text() == "{ not json"
     assert ctrl.config.input_guard.excluded_devices == (cornix,)
     assert guard.settings.excluded_devices == (cornix,)
+
+
+def test_screenshot_and_button_hold_outlast_timer_and_rebase(make):
+    ctrl, cursor, sim, guard = _guard_setup(make, timeout_ms=100)
+    sim.hold(0, 0, 0.3)
+    guard.system_input_active = lambda: True
+    guard.trigger(sim.t)
+    cursor.set_position(320, 240)
+    sim.hold(0.2, 0.05, 3)
+    assert ctrl.state == State.INPUT_GUARDED
+    assert cursor.position() == (320, 240)
+    guard.system_input_active = lambda: False
+    sim.frame(Pose(0.2, 0.05))
+    assert ctrl.state == State.RUNNING
+    assert cursor.position() == pytest.approx((320, 240))
+
+
+def test_capture_selector_toolbar_and_lingering_background():
+    from nodi.input_guard import is_capture_overlay
+
+    def active(pid, name, layer):
+        return is_capture_overlay(
+            {"kCGWindowOwnerPID": pid, "kCGWindowOwnerName": name, "kCGWindowLayer": layer},
+            {42},
+        )
+
+    assert active(10, "screencapture", 1498)
+    assert active(42, "Screenshot", 1499)
+    assert not active(42, "Screenshot", 24)
+    assert not active(9, "Other", 1498)
+
+
+def test_physical_button_poll_respects_device_exclusions(monkeypatch):
+    import sys
+    from types import SimpleNamespace
+
+    quartz = pytest.importorskip("Quartz")
+    no_apps = SimpleNamespace(runningApplicationsWithBundleIdentifier_=lambda _: [])
+    monkeypatch.setitem(sys.modules, "AppKit", SimpleNamespace(NSRunningApplication=no_apps))
+    monkeypatch.setattr(quartz, "CGEventSourceButtonState", lambda state, b: state == 1 and b == 0)
+    guard = InputGuardMonitor()
+    assert guard.system_input_active()
+    guard.configure(InputGuardSettings(excluded_devices=(ExcludedDevice(
+        vendor_id=CORNIX_DEVICE.vendor_id, product_id=CORNIX_DEVICE.product_id,
+    ),)))
+    guard._device_resolver = lambda e: CORNIX_DEVICE
+    assert not guard.handle_event(FakeEvent(1))
+    assert not guard.system_input_active()
+    assert not guard.handle_event(FakeEvent(2))
+    assert guard.system_input_active()

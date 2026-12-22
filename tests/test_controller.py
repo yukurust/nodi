@@ -663,9 +663,9 @@ def test_source_never_synthesizes_clicks_drags_or_scrolls_except_optional_click_
     ):
         assert forbidden not in tracking_src, forbidden
     assert "CGWarpMouseCursorPosition" in tracking_src
-    # Click synthesis is isolated in clicker.py and only posts mouse down/up, no scroll/drag.
+    # Click synthesis is isolated in clicker.py and supports left drags but no scrolling.
     clicker_src = (src_dir / "clicker.py").read_text()
     assert "CGEventPost" in clicker_src
     assert "CGEventCreateScrollWheelEvent" not in clicker_src
-    assert "kCGEventLeftMouseDragged" not in clicker_src
+    assert "kCGEventLeftMouseDragged" in clicker_src
     assert "kCGEventScrollWheel" not in clicker_src

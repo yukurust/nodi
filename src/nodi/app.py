@@ -277,6 +277,7 @@ class NodiApp(rumps.App):
             bindings=controller.config.hotkeys.bindings(),
             mouse_triggers_enabled=controller.config.click_triggers.enabled,
         )
+        self._hotkey.on_escape = controller.request_end_drag
         self._window_factory = window_factory
         self._permission_provider = permission_provider or permissions.query_permissions
         self._window: Any | None = None

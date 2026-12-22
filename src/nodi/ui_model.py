@@ -347,6 +347,12 @@ SHORTCUT_ACTION_INFOS: tuple[ShortcutActionInfo, ...] = (
         True,
     ),
     ShortcutActionInfo(
+        "toggle-drag",
+        "ドラッグ開始・終了",
+        "キーを押して左ボタンを押し続け、頭を動かしてもう一度押すと離します",
+        "arrow.up.left.and.arrow.down.right",
+    ),
+    ShortcutActionInfo(
         "left-click",
         "左クリック",
         "現在のカーソル位置で左クリックします",

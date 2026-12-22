@@ -62,6 +62,25 @@ def _make_window(save_callback=None, config=None):
     return ctrl, window, saved
 
 
+def test_resizing_preserves_the_inset_panel_and_overlay_scrollbar():
+    _, window, _ = _make_window()
+    scroll = window._scroll
+    panel = scroll.superview()
+    # AppKit can request the legacy style when the window is first shown.
+    scroll.setScrollerStyle_(AppKit.NSScrollerStyleLegacy)
+    for width, height in ((780, 560), (1040, 720)):
+        window._window.setContentSize_(AppKit.NSMakeSize(width, height))
+        window.select_page("shortcuts")
+        window._layout_scroll_content()
+        frame = panel.frame()
+        assert frame.origin.y == 8
+        assert frame.size.height == height - 16
+        assert AppKit.NSMaxX(frame) == width - 8
+        assert scroll.scrollerStyle() == AppKit.NSScrollerStyleOverlay
+        assert scroll.contentSize().width == frame.size.width
+        assert scroll.documentView().frame().size.width == frame.size.width
+
+
 def test_offscreen_shortcuts_page_rows_search_and_advanced_toggle():
     ctrl, window, _saved = _make_window()
     assert "shortcuts" in window._pages

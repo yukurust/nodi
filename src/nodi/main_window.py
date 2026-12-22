@@ -63,7 +63,7 @@ from .ui_model import (
 
 log = logging.getLogger(__name__)
 
-_SIDEBAR_WIDTH = 232.0
+_SIDEBAR_WIDTH = 208.0
 _WINDOW_WIDTH = 900.0
 _WINDOW_HEIGHT = 660.0
 _MIN_WINDOW_HEIGHT = 560.0
@@ -118,12 +118,40 @@ class _FlippedStackView(AppKit.NSStackView):
         return True
 
 
-class _HairlineView(AppKit.NSView):
-    """A one-point system separator that follows light/dark appearance."""
+class _DetailPanel(AppKit.NSView):
+    def drawRect_(self, dirty_rect: Any) -> None:
+        white = 0.10 if _view_is_dark(self) else 0.985
+        AppKit.NSColor.colorWithSRGBRed_green_blue_alpha_(white, white, white, 1.0).setFill()
+        AppKit.NSRectFill(dirty_rect)
 
-    def drawRect_(self, _dirty_rect: Any) -> None:  # pragma: no cover - AppKit callback
-        AppKit.NSColor.separatorColor().setFill()
-        AppKit.NSRectFill(self.bounds())
+
+class _PanelScrollView(AppKit.NSScrollView):
+    def setScrollerStyle_(self, _style: int) -> None:
+        # Keep the local overlay when AppKit reapplies the system preference.
+        objc.super(_PanelScrollView, self).setScrollerStyle_(AppKit.NSScrollerStyleOverlay)
+
+
+def _make_panel_scroll(frame: Any) -> Any:
+    scroll = _PanelScrollView.alloc().initWithFrame_(frame)
+    scroll.setDrawsBackground_(False)
+    scroll.setAutomaticallyAdjustsContentInsets_(False)
+    scroll.setHasVerticalScroller_(True)
+    scroll.setScrollerStyle_(AppKit.NSScrollerStyleOverlay)
+    scroll.verticalScroller().setControlSize_(AppKit.NSControlSizeSmall)
+    scroll.setAutohidesScrollers_(True)
+    scroll.setBorderType_(AppKit.NSNoBorder)
+    scroll.setTranslatesAutoresizingMaskIntoConstraints_(False)
+    return scroll
+
+
+class _SettingsWindow(AppKit.NSWindow):
+    def performKeyEquivalent_(self, event: Any) -> bool:
+        flags = event.modifierFlags() & AppKit.NSEventModifierFlagDeviceIndependentFlagsMask
+        key = event.charactersIgnoringModifiers()
+        if flags == AppKit.NSEventModifierFlagCommand and key == "k":
+            self.makeFirstResponder_(self.delegate()._search_field)
+            return True
+        return objc.super(_SettingsWindow, self).performKeyEquivalent_(event)
 
 
 class _RainbowAccentView(AppKit.NSView):
@@ -165,9 +193,9 @@ class _RainbowAccentView(AppKit.NSView):
 class ToggleSwitchView(AppKit.NSControl):
     """A large capsule toggle switch with a white knob, animation and VoiceOver support."""
 
-    TRACK_WIDTH = 52.0
-    TRACK_HEIGHT = 30.0
-    KNOB_DIAMETER = 26.0
+    TRACK_WIDTH = 38.0
+    TRACK_HEIGHT = 22.0
+    KNOB_DIAMETER = 18.0
     HIT_WIDTH = 64.0
     HIT_HEIGHT = 40.0
     ANIMATION_SECONDS = 0.18
@@ -1506,14 +1534,9 @@ class DeviceExclusionSheet(Foundation.NSObject):
         )
         stack.addArrangedSubview_(detected_heading)
 
-        scroll = AppKit.NSScrollView.alloc().initWithFrame_(
+        scroll = _make_panel_scroll(
             AppKit.NSMakeRect(0.0, 0.0, content_w, list_height)
         )
-        scroll.setDrawsBackground_(False)
-        scroll.setHasVerticalScroller_(True)
-        scroll.setAutohidesScrollers_(True)
-        scroll.setBorderType_(AppKit.NSNoBorder)
-        scroll.setTranslatesAutoresizingMaskIntoConstraints_(False)
         scroll.widthAnchor().constraintEqualToConstant_(content_w).setActive_(True)
         scroll.heightAnchor().constraintEqualToConstant_(list_height).setActive_(True)
         doc = _FlippedStackView.alloc().initWithFrame_(
@@ -2032,6 +2055,7 @@ class _SidebarItemView(AppKit.NSView):
         button.setTarget_(self)
         button.setAction_("onClick:")
         button.setToolTip_(title)
+        button.setAccessibilityLabel_(title)
         button.setTranslatesAutoresizingMaskIntoConstraints_(False)
         self.addSubview_(button)
         self._button = button
@@ -2051,10 +2075,7 @@ class _SidebarItemView(AppKit.NSView):
 
     def drawRect_(self, _dirty_rect: Any) -> None:  # pragma: no cover - AppKit callback
         if getattr(self, "_selected", False):
-            if _view_is_dark(self):
-                AppKit.NSColor.colorWithSRGBRed_green_blue_alpha_(0.90, 0.90, 0.92, 1.0).setFill()
-            else:
-                AppKit.NSColor.colorWithSRGBRed_green_blue_alpha_(0.11, 0.11, 0.12, 1.0).setFill()
+            AppKit.NSColor.labelColor().colorWithAlphaComponent_(0.10).setFill()
             path = AppKit.NSBezierPath.bezierPathWithRoundedRect_xRadius_yRadius_(
                 self.bounds(), 7.0, 7.0
             )
@@ -2070,25 +2091,13 @@ class _SidebarItemView(AppKit.NSView):
         self._selected = bool(selected)
         label = getattr(self, "_label", None)
         icon = getattr(self, "_icon", None)
-        dark = _view_is_dark(self)
-        foreground = (
-            AppKit.NSColor.colorWithSRGBRed_green_blue_alpha_(0.07, 0.07, 0.08, 1.0)
-            if dark
-            else AppKit.NSColor.whiteColor()
-        )
         if label is not None:
-            label.setTextColor_(
-                foreground if selected else AppKit.NSColor.labelColor()
-            )
+            weight = AppKit.NSFontWeightSemibold if selected else AppKit.NSFontWeightMedium
+            label.setFont_(AppKit.NSFont.systemFontOfSize_weight_(13.0, weight))
         if icon is not None:
-            try:
-                icon.setContentTintColor_(
-                    foreground
-                    if selected
-                    else AppKit.NSColor.secondaryLabelColor()
-                )
-            except Exception:
-                pass
+            tint = AppKit.NSColor.labelColor() if selected else AppKit.NSColor.secondaryLabelColor()
+            icon.setContentTintColor_(tint)
+        self._button.setAccessibilitySelected_(selected)
         try:
             self.setNeedsDisplay_(True)
         except Exception:
@@ -2213,7 +2222,7 @@ def _make_button(
 ) -> Any:
     button = AppKit.NSButton.buttonWithTitle_target_action_(title, target, action)
     try:
-        button.setBezelStyle_(AppKit.NSBezelStyleRounded)
+        button.setBezelStyle_(AppKit.NSBezelStyleAccessoryBarAction)
     except Exception:
         pass
     button.setControlSize_(control_size)
@@ -2348,10 +2357,10 @@ def _make_card() -> tuple[Any, Any]:
     box.setBoxType_(AppKit.NSBoxCustom)
     box.setTitlePosition_(AppKit.NSNoTitle)
     box.setBorderType_(AppKit.NSLineBorder)
-    box.setBorderWidth_(1.0)
     box.setCornerRadius_(12.0)
-    box.setFillColor_(AppKit.NSColor.controlBackgroundColor())
+    box.setFillColor_(AppKit.NSColor.labelColor().colorWithAlphaComponent_(0.025))
     box.setBorderColor_(AppKit.NSColor.separatorColor())
+    box.setBorderWidth_(0.5)
     box.setTranslatesAutoresizingMaskIntoConstraints_(False)
     inner = _vstack(0.0)
     box.addSubview_(inner)
@@ -2464,9 +2473,10 @@ class MainWindowController(Foundation.NSObject):
             AppKit.NSWindowStyleMaskTitled
             | AppKit.NSWindowStyleMaskClosable
             | AppKit.NSWindowStyleMaskMiniaturizable
+            | AppKit.NSWindowStyleMaskResizable
             | AppKit.NSWindowStyleMaskFullSizeContentView
         )
-        window = AppKit.NSWindow.alloc().initWithContentRect_styleMask_backing_defer_(
+        window = _SettingsWindow.alloc().initWithContentRect_styleMask_backing_defer_(
             rect, style, AppKit.NSBackingStoreBuffered, False
         )
         window.setTitle_("Nodi 設定")
@@ -2480,7 +2490,7 @@ class MainWindowController(Foundation.NSObject):
             pass
 
         root = AppKit.NSVisualEffectView.alloc().initWithFrame_(rect)
-        root.setMaterial_(AppKit.NSVisualEffectMaterialWindowBackground)
+        root.setMaterial_(AppKit.NSVisualEffectMaterialSidebar)
         root.setBlendingMode_(AppKit.NSVisualEffectBlendingModeBehindWindow)
         root.setState_(AppKit.NSVisualEffectStateFollowsWindowActiveState)
         root.setAutoresizingMask_(AppKit.NSViewWidthSizable | AppKit.NSViewHeightSizable)
@@ -2492,27 +2502,20 @@ class MainWindowController(Foundation.NSObject):
         detail = self._build_detail()
         sidebar.setTranslatesAutoresizingMaskIntoConstraints_(False)
         detail.setTranslatesAutoresizingMaskIntoConstraints_(False)
-        divider = _HairlineView.alloc().initWithFrame_(
-            AppKit.NSMakeRect(_SIDEBAR_WIDTH, 0.0, 1.0, _WINDOW_HEIGHT)
-        )
-        divider.setTranslatesAutoresizingMaskIntoConstraints_(False)
         root.addSubview_(sidebar)
         root.addSubview_(detail)
-        root.addSubview_(divider)
         AppKit.NSLayoutConstraint.activateConstraints_(
             [
                 sidebar.leadingAnchor().constraintEqualToAnchor_(root.leadingAnchor()),
                 sidebar.topAnchor().constraintEqualToAnchor_(root.topAnchor()),
                 sidebar.bottomAnchor().constraintEqualToAnchor_(root.bottomAnchor()),
                 sidebar.widthAnchor().constraintEqualToConstant_(_SIDEBAR_WIDTH),
-                divider.leadingAnchor().constraintEqualToAnchor_(sidebar.trailingAnchor()),
-                divider.topAnchor().constraintEqualToAnchor_(root.topAnchor()),
-                divider.bottomAnchor().constraintEqualToAnchor_(root.bottomAnchor()),
-                divider.widthAnchor().constraintEqualToConstant_(1.0),
-                detail.leadingAnchor().constraintEqualToAnchor_(divider.trailingAnchor()),
-                detail.trailingAnchor().constraintEqualToAnchor_(root.trailingAnchor()),
-                detail.topAnchor().constraintEqualToAnchor_(root.topAnchor()),
-                detail.bottomAnchor().constraintEqualToAnchor_(root.bottomAnchor()),
+                detail.leadingAnchor().constraintEqualToAnchor_(sidebar.trailingAnchor()),
+                detail.trailingAnchor().constraintEqualToAnchor_constant_(
+                    root.trailingAnchor(), -8
+                ),
+                detail.topAnchor().constraintEqualToAnchor_constant_(root.topAnchor(), 8),
+                detail.bottomAnchor().constraintEqualToAnchor_constant_(root.bottomAnchor(), -8),
             ]
         )
 
@@ -2527,7 +2530,8 @@ class MainWindowController(Foundation.NSObject):
         except Exception:
             log.debug("could not read screen size", exc_info=True)
         window.setContentSize_(AppKit.NSMakeSize(width, height))
-        window.setMaxSize_(AppKit.NSMakeSize(width, height))
+        window.setContentMinSize_(AppKit.NSMakeSize(780.0, _MIN_WINDOW_HEIGHT))
+        window.setInitialFirstResponder_(self._sidebar_rows["home"]._button)
         window.center()
         self.select_page("home")
         window.contentView().layoutSubtreeIfNeeded()
@@ -2536,17 +2540,14 @@ class MainWindowController(Foundation.NSObject):
     # ------------------------------------------------------------------ sidebar
     @objc.python_method
     def _build_sidebar(self) -> Any:
-        sidebar = AppKit.NSVisualEffectView.alloc().initWithFrame_(
+        sidebar = AppKit.NSView.alloc().initWithFrame_(
             AppKit.NSMakeRect(0.0, 0.0, _SIDEBAR_WIDTH, _WINDOW_HEIGHT)
         )
-        sidebar.setMaterial_(AppKit.NSVisualEffectMaterialSidebar)
-        sidebar.setBlendingMode_(AppKit.NSVisualEffectBlendingModeBehindWindow)
-        sidebar.setState_(AppKit.NSVisualEffectStateFollowsWindowActiveState)
 
         heading = _make_label(
             "設定",
-            size=21.0,
-            weight=AppKit.NSFontWeightBold,
+            size=19.0,
+            weight=AppKit.NSFontWeightSemibold,
             color=AppKit.NSColor.labelColor(),
         )
         sidebar.addSubview_(heading)
@@ -2555,6 +2556,8 @@ class MainWindowController(Foundation.NSObject):
             AppKit.NSMakeRect(0.0, 0.0, 180.0, 28.0)
         )
         search.setPlaceholderString_("検索")
+        search.setControlSize_(AppKit.NSControlSizeLarge)
+        search.setAccessibilityLabel_("設定項目を検索")
         try:
             search.setSendsSearchStringImmediately_(True)
             search.setSendsWholeSearchString_(False)
@@ -2659,17 +2662,15 @@ class MainWindowController(Foundation.NSObject):
     # ------------------------------------------------------------------ detail pane
     @objc.python_method
     def _build_detail(self) -> Any:
-        detail = AppKit.NSView.alloc().initWithFrame_(
+        detail = _DetailPanel.alloc().initWithFrame_(
             AppKit.NSMakeRect(0.0, 0.0, _WINDOW_WIDTH - _SIDEBAR_WIDTH, _WINDOW_HEIGHT)
         )
-        scroll = AppKit.NSScrollView.alloc().initWithFrame_(
+        detail.setWantsLayer_(True)
+        detail.layer().setCornerRadius_(14.0)
+        detail.layer().setMasksToBounds_(True)
+        scroll = _make_panel_scroll(
             AppKit.NSMakeRect(0.0, 0.0, _WINDOW_WIDTH - _SIDEBAR_WIDTH, _WINDOW_HEIGHT)
         )
-        scroll.setDrawsBackground_(False)
-        scroll.setHasVerticalScroller_(True)
-        scroll.setAutohidesScrollers_(True)
-        scroll.setBorderType_(AppKit.NSNoBorder)
-        scroll.setTranslatesAutoresizingMaskIntoConstraints_(False)
         detail.addSubview_(scroll)
         AppKit.NSLayoutConstraint.activateConstraints_(
             [
@@ -2696,9 +2697,9 @@ class MainWindowController(Foundation.NSObject):
         )
         stack.setOrientation_(AppKit.NSUserInterfaceLayoutOrientationVertical)
         stack.setAlignment_(AppKit.NSLayoutAttributeLeading)
-        stack.setSpacing_(14.0)
+        stack.setSpacing_(20.0)
         stack.setDetachesHiddenViews_(True)
-        stack.setEdgeInsets_(AppKit.NSEdgeInsetsMake(52.0, 32.0, 28.0, 32.0))
+        stack.setEdgeInsets_(AppKit.NSEdgeInsetsMake(42.0, 32.0, 32.0, 32.0))
         return stack
 
     @objc.python_method
@@ -2706,8 +2707,8 @@ class MainWindowController(Foundation.NSObject):
         header = _vstack(4.0)
         title_label = _make_label(
             title,
-            size=26.0,
-            weight=AppKit.NSFontWeightBold,
+            size=23.0,
+            weight=AppKit.NSFontWeightSemibold,
             color=AppKit.NSColor.labelColor(),
         )
         subtitle_label = _make_label(

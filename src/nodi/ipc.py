@@ -118,9 +118,10 @@ def dispatch_command(
             return "ok: activated"
         return "ok: no window"
     if cmd == "status":
+        state = "display_sleep" if controller.display_suspended else controller.state.value
         dark = "on" if controller.dark_paused else "off"
         return (
-            f"ok: {controller.state.value} | {controller.calibration_status} | "
+            f"ok: {state} | {controller.calibration_status} | "
             f"{controller.magnet_status} | {controller.fine_status} | "
             f"{controller.light_status} | {controller.input_guard_status} | "
             f"dark pause: {dark}"

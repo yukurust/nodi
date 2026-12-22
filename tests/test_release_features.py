@@ -91,11 +91,6 @@ def test_new_icon_assets_exist_and_include_sources():
     assert icns.startswith(b"icns")
     assert resources.find_resource("assets", "AppIcon.icns") is not None
     assert resources.find_resource("assets", "menubar-icon.png") is not None
-    icon_svg = (Path(__file__).parents[1] / "assets" / "icon.svg").read_text()
-    assert "frameless obsidian squircle" in icon_svg and "pastel rainbow" in icon_svg
-    assert "pastelAll" in icon_svg and "artMask" in icon_svg
-    assert "rainbowRim" not in icon_svg
-    assert "N monogram" not in icon_svg
     menubar_svg = (Path(__file__).parents[1] / "assets" / "menubar-icon.svg").read_text()
     assert "eyes-and-mouth smiley" in menubar_svg and "cursor" in menubar_svg
     assert 'fill="#000000"' in menubar_svg
@@ -103,53 +98,27 @@ def test_new_icon_assets_exist_and_include_sources():
     assert menubar_png.startswith(b"\x89PNG\r\n\x1a\n")
 
 
-def test_icon_geometry_connects_smile_dots_and_cursor_smoothly():
-    import itertools
-    import math
+def test_cloud_icon_cursor_points_up_right_and_is_raised_20px():
     import re
     import xml.etree.ElementTree as ET
 
-    root = ET.fromstring((Path(__file__).parents[1] / "assets" / "icon.svg").read_text())
+    root = ET.parse(Path(__file__).parents[1] / "assets" / "icon.svg").getroot()
     ns = {"svg": "http://www.w3.org/2000/svg"}
-    mask = root.find(".//svg:mask[@id='artMask']", ns)
-    assert mask is not None
+    assert root.attrib["viewBox"] == "0 0 1024 1024"
+    artwork = root.find("svg:g[@id='icon-artwork']", ns)
+    assert artwork is not None
+    for layer in ("bubble-chamber", "bubble-rim", "mouse-cursor"):
+        assert artwork.find(f"svg:g[@id='{layer}']", ns) is not None
 
-    dots = [
-        (float(c.attrib["cx"]), float(c.attrib["cy"]), float(c.attrib["r"]))
-        for c in mask.findall("svg:circle", ns)
-    ]
-    assert len(dots) == 4
-    # Dots sweep monotonically up-right and grow smoothly toward the cursor.
-    for (x1, y1, r1), (x2, y2, r2) in itertools.pairwise(dots):
-        assert x2 > x1 and y2 < y1 and r2 > r1
-
-    # Extract cursor transform translate(cx, cy) rotate(ang) and tail base in world space.
-    groups = mask.findall("svg:g", ns)
-    assert len(groups) == 2
-    cursor_g = groups[1]
-    m = re.match(
-        r"translate\(\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\)\s*rotate\(\s*([-\d.]+)\s*\)",
-        cursor_g.attrib["transform"],
-    )
-    assert m is not None
-    cur_x, cur_y, cur_rot = float(m.group(1)), float(m.group(2)), float(m.group(3))
-
-    # Tail base sits at local (0, +96.8); verify it continues smoothly above-right of Dot 4
-    # and that the dot4 -> tail direction matches the cursor's heading within 6 degrees.
-    rad = math.radians(cur_rot)
-    tail_x = cur_x - 96.8 * math.sin(rad)
-    tail_y = cur_y + 96.8 * math.cos(rad)
-    dot4_x, dot4_y, _ = dots[-1]
-    assert tail_x > dot4_x and tail_y < dot4_y
-    approach_ang = math.degrees(math.atan2(tail_x - dot4_x, -(tail_y - dot4_y)))
-    assert abs(approach_ang - cur_rot) < 6.0
-
-    # Segment angles along the 4 dots turn monotonically (no S-bend / kink) into the cursor.
-    seg_angs = [
-        math.degrees(math.atan2(x2 - x1, -(y2 - y1)))
-        for (x1, y1, _), (x2, y2, _) in itertools.pairwise(dots)
-    ]
-    assert seg_angs[0] > seg_angs[1] > seg_angs[2] >= approach_ang >= cur_rot - 2.0
+    clip = root.find(".//svg:clipPath[@id='cursorClip']/svg:path", ns)
+    assert clip is not None
+    # The cursor is symmetric across the 45° line through (512, 492).
+    points = re.findall(r"([0-9.]+) ([0-9.]+)", clip.attrib["d"])
+    xs, ys = zip(*[(float(x), float(y)) for x, y in points], strict=True)
+    # The first cubic rounds the tip. Reflect the tip and body separately.
+    reflected = ys[:4][::-1] + ys[4:][::-1]
+    assert max(xs) in xs[:4] and min(ys) in ys[:4]
+    assert all(abs(x + y - (512 + 492)) < 0.01 for x, y in zip(xs, reflected, strict=True))
 
 
 def test_build_script_targets_nodi_bundle():

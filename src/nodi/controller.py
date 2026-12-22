@@ -143,6 +143,8 @@ class Controller:
         self._guard_requested = config.input_guard.enabled  # Guarded by _lock.
         self._fine_requested = False  # Guarded by _lock.
         self._stopped = False
+        self._display_suspended = False
+        self._rebase_after_wake = False
 
         self.config = config
         self.mapper = Mapper(config.calibration, config.gain_x, config.gain_y, config.curve)
@@ -515,7 +517,8 @@ class Controller:
             if self._dragging:
                 return self._end_drag_locked()
             if (
-                self._halt or self._stopped or self.state != State.RUNNING
+                self._display_suspended or self._halt or self._stopped
+                or self.state != State.RUNNING
                 or self._lost_since is not None or self._awaiting_initial_neutral
                 or not self.config.click_output.enabled
             ):
@@ -531,7 +534,10 @@ class Controller:
             log.warning("unsupported click button %r", button)
             return False
         with self._lock:
-            if self._stopped or not self.config.click_output.enabled or self._dragging:
+            if (
+                self._display_suspended or self._stopped
+                or not self.config.click_output.enabled or self._dragging
+            ):
                 return False
             error = self._click_emitter.emit(number)
             self._click_warning = error
@@ -649,12 +655,37 @@ class Controller:
 
     @property
     def cursor_enabled(self) -> bool:
-        return not self._halt
+        return not self._halt and not self._display_suspended
+
+    @property
+    def display_suspended(self) -> bool:
+        return self._display_suspended
+
+    def suspend_display(self) -> None:
+        """Immediately block all output without changing the user's pause setting."""
+        with self._lock:
+            self._display_suspended = True
+            self._end_drag_locked()
+
+    def resume_display(self) -> None:
+        """Worker only, after releasing any pre-sleep camera and discarding its frame."""
+        self._clear_fine()
+        self._initial_stabilizer.reset()
+        self._magnet.reset()
+        self._rebase_after_wake = True
+        with self._lock:
+            # A pointer callback can have halted output just before sleep without
+            # a frame to enter INPUT_GUARDED. Re-evaluate the guard before tracking.
+            if self.state in (State.RUNNING, State.FACE_LOST):
+                self._halt = self._user_paused or self._awaiting_initial_neutral or self._stopped
+            self._display_suspended = False
 
     # ------------------------------------------------------------------ main entry
     def process(self, pose: Pose | None, now: float) -> FrameResult:
         if self._release_pending:
             self.request_end_drag()
+        if self._display_suspended:
+            return FrameResult(self.state, None)
         self._drain_commands(now)
         self._ensure_cornix_started()
         self._ensure_ambient_light_started()
@@ -1285,6 +1316,10 @@ class Controller:
         rect = self._cursor.screen()
         origin = (rect.x, rect.y)
 
+        waking = self._rebase_after_wake
+        if waking:
+            self._pending = "rebase"
+            self._rebase_after_wake = False
         if self._pending is not None:
             self._last_target = None
             self._magnet.reset()
@@ -1357,6 +1392,9 @@ class Controller:
                 self.state, pose, (nx, ny), raw_target, moved, raw_target=raw_target
             )
 
+        if waking:
+            # Do not let magnet snap or screen clamping move the pointer on wake.
+            return FrameResult(self.state, pose, (nx, ny), raw_target, False, raw_target=raw_target)
         target = self._magnet.apply(raw_target, rect, now)
         snapped = self._magnet.locked_target is not None
         moved = self._warp(target)
@@ -1373,7 +1411,7 @@ class Controller:
         ):
             return False
         with self._lock:
-            if self._halt or self._stopped:
+            if self._display_suspended or self._halt or self._stopped:
                 return False
             if self._dragging:
                 if self._release_pending:

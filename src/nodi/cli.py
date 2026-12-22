@@ -7,6 +7,7 @@ import logging
 import signal
 import sys
 import time
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 
@@ -37,6 +38,7 @@ from .cornix import (
     pressed_cells_in_matrix,
 )
 from .cursor import QuartzCursor, ScreenRect, VirtualCursor, primary_display_rect
+from .display_power import DisplayPower
 from .input_guard import InputGuardMonitor
 from .ipc import (
     CONTROL_SOCKET_PATH,
@@ -605,8 +607,23 @@ def main(argv: list[str] | None = None) -> int:
         input_guard_monitor=None if args.dry_run else InputGuardMonitor(config.input_guard),
     )
     log_interval = args.log_interval if (args.dry_run or args.verbose) else None
-    loop = TrackingLoop(controller, config.camera_index, log_interval=log_interval)
+    power = DisplayPower(controller)
+    loop = TrackingLoop(controller, config.camera_index, log_interval=log_interval, power=power)
+    try:
+        power.start()
+        return _run_tracking(loop, controller, args, config, has_saved, load)
+    finally:
+        power.close()
 
+
+def _run_tracking(
+    loop: TrackingLoop,
+    controller: Controller,
+    args: argparse.Namespace,
+    config: Config,
+    has_saved: bool,
+    load: Callable[[], tuple[Config, bool]],
+) -> int:
     if args.dry_run or args.no_menubar:
         return _run_console(loop, controller, args)
 

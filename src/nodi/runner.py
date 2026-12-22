@@ -9,6 +9,7 @@ import time
 from collections.abc import Callable
 
 from .controller import Controller, FrameResult, State
+from .display_power import DisplayPower
 from .pose import Pose
 from .tracker import Camera, HeadPoseEstimator, ModelDownloadError
 
@@ -47,12 +48,14 @@ class TrackingLoop:
         on_event: EventCallback | None = None,
         log_interval: float | None = None,
         estimator_factory: Callable[[], HeadPoseEstimator] = HeadPoseEstimator,
+        power: DisplayPower | None = None,
     ):
         self.controller = controller
         self.camera_index = camera_index
         self.on_event: EventCallback = on_event or (lambda *a, **k: None)
         self._log_interval = log_interval
         self._estimator_factory = estimator_factory
+        self._power = power
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self.error: str | None = None
@@ -107,9 +110,33 @@ class TrackingLoop:
         next_open_at = 0.0
         warned_no_frames = False
         last_log = 0.0
+        waking = False
         try:
             while not self._stop.is_set():
                 started = time.monotonic()
+
+                if self._power is not None and not self.controller.display_suspended:
+                    self._power.poll()
+                if self.controller.display_suspended:
+                    if camera is not None:
+                        camera.release()
+                        camera = None
+                    next_open_at = 0.0
+                    frame = None
+                    waking = True
+                    self.controller.request_end_drag()
+                    if self._power is not None:
+                        self._power.poll(camera_released=True)
+                    self._stop.wait(0.1)
+                    continue
+
+                if waking:
+                    # Apply queued pause/resume and current light before reopening.
+                    self.controller.process(None, started)
+                    if self.controller.state in (State.PAUSED, State.DARK_PAUSED):
+                        self._stop.wait(0.1)
+                        continue
+                    waking = False
 
                 if camera is None or not camera.opened:
                     if started < next_open_at:
@@ -118,7 +145,17 @@ class TrackingLoop:
                         continue
                     if camera is not None:
                         camera.release()
-                    camera = Camera(self.camera_index, TARGET_FPS)
+                        camera = None
+                    if self._stop.is_set() or self.controller.display_suspended:
+                        continue
+                    try:
+                        camera = Camera(self.camera_index, TARGET_FPS)
+                    except Exception:
+                        if self.controller.display_suspended:
+                            continue
+                        raise
+                    if self.controller.display_suspended:
+                        continue
                     if not camera.opened:
                         next_open_at = started + CAMERA_RETRY_SECONDS
                         self._report_camera_problem(
@@ -129,8 +166,17 @@ class TrackingLoop:
                     last_frame_at = started
                     warned_no_frames = False
 
-                frame = camera.read()
+                if self.controller.display_suspended:
+                    continue
+                try:
+                    frame = camera.read()
+                except Exception:
+                    if self.controller.display_suspended:
+                        continue
+                    raise
                 now = time.monotonic()
+                if self.controller.display_suspended or self._stop.is_set():
+                    continue
                 if frame is None:
                     self.controller.process(None, now)
                     if now - last_frame_at > NO_FRAME_WARN_SECONDS and not warned_no_frames:
@@ -152,6 +198,8 @@ class TrackingLoop:
                     pose = None  # no face detection while paused: saves CPU
                 else:
                     pose = estimator.estimate(frame)
+                if self.controller.display_suspended or self._stop.is_set():
+                    continue
                 result = self.controller.process(pose, now)
 
                 if self._log_interval is not None and now - last_log >= self._log_interval:

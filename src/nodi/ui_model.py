@@ -29,6 +29,7 @@ from .input_device import (
     HIDDeviceInfo,
     excluded_devices_summary,
 )
+from .login_item import LoginState
 from .permissions import PermissionSnapshot, privacy_settings_url
 
 # Tone names used by the AppKit renderer to pick system colours / symbols.
@@ -104,6 +105,8 @@ SIDEBAR_CATEGORIES: tuple[SidebarCategory, ...] = (
             "状態",
             "設定",
             "ようこそ",
+            "ログイン時に起動",
+            "自動起動",
             "使い始める",
             "準備",
             "一時停止",
@@ -665,6 +668,7 @@ class WindowSnapshot:
     guard_excluded_devices: tuple[ExcludedDevice, ...] = ()
     cornix_enabled: bool = False
     click_triggers_enabled: bool = False
+    external_drag: bool = False
     click_output_enabled: bool = True
     click_caption: str = ""
 
@@ -692,6 +696,8 @@ class WindowActions:
     list_hid_devices: Callable[[], list[HIDDeviceInfo]] | None = None
     set_cornix: Callable[[bool], None] | None = None
     set_click_triggers: Callable[[bool], None] | None = None
+    login_item: Callable[[bool | None], LoginState] | None = None
+    set_external_drag: Callable[[bool], None] | None = None
     set_click_output: Callable[[bool], None] | None = None
 
 
@@ -1211,6 +1217,7 @@ def build_window_snapshot(
         guard_excluded_devices=excluded_devices,
         cornix_enabled=bool(ctx.cornix.enabled),
         click_triggers_enabled=bool(ctx.click_triggers.enabled),
+        external_drag=ctx.input_guard.external_drag,
         click_output_enabled=bool(ctx.click_output.enabled),
         click_caption=click_caption,
     )

@@ -1104,3 +1104,98 @@ def test_physical_button_poll_respects_device_exclusions(monkeypatch):
     assert not guard.system_input_active()
     assert not guard.handle_event(FakeEvent(2))
     assert guard.system_input_active()
+
+
+def test_external_drag_quartz_receiver(make, monkeypatch):
+    """Run the real event builder with an isolated sink, never post to the desktop."""
+    q = pytest.importorskip("Quartz")
+    from nodi.clicker import SELF_GENERATED_EVENT_USER_DATA, ClickEmitter
+
+    held = set()
+    received = []
+    monkeypatch.setattr(q, "CGEventSourceButtonState", lambda state, b: state == 1 and b in held)
+    monkeypatch.setattr(q, "CGEventPost", lambda tap, event: received.append((tap, event)))
+    settings = InputGuardSettings(
+        excluded_devices=(ExcludedDevice(name="Cornix"),), external_drag=True,
+    )
+    guard = InputGuardMonitor(settings, device_resolver=lambda event: event.device)
+    monkeypatch.setattr(guard, "start", lambda: None)
+    cfg = _fast_config(input_guard=settings)
+    ctrl, cursor, sim = make(
+        replace(cfg, click_output=replace(cfg.click_output, enabled=False)),
+        has_saved=True, input_guard_monitor=guard,
+        click_emitter=ClickEmitter(quartz=q, trusted_checker=lambda: True),
+    )
+    sim.frame(Pose(0, 0))
+    cursor.moves.clear()
+    held.add(0)
+    guard.handle_event(DeviceEvent(1, CORNIX_DEVICE))
+    held.clear()
+    guard.handle_event(DeviceEvent(2, CORNIX_DEVICE))
+    assert received == []  # A tap is already complete, with no synthetic pair.
+    held.add(0)
+    guard.handle_event(DeviceEvent(1, CORNIX_DEVICE))
+    sim.frame(Pose(0.12, 0))
+    assert [q.CGEventGetType(event) for _, event in received] == [q.kCGEventLeftMouseDragged]
+    assert not cursor.moves
+    tap, event = received[0]
+    appkit = pytest.importorskip("AppKit")
+    motion = appkit.NSEvent.eventWithCGEvent_(event)
+    assert motion.type() == appkit.NSEventTypeLeftMouseDragged
+    assert input_guard.is_self_generated(motion)
+    assert not guard.handle_event(motion)
+    assert guard.external_drag_active()
+    assert tap == q.kCGSessionEventTap
+    assert q.CGEventGetIntegerValueField(event, q.kCGEventSourceUserData) == (
+        SELF_GENERATED_EVENT_USER_DATA
+    )
+    held.clear()
+    guard.handle_event(DeviceEvent(2, CORNIX_DEVICE))
+    sim.frame(Pose(0.16, 0))
+    assert cursor.moves and len(received) == 1
+    held.add(0)
+    guard.handle_event(DeviceEvent(1, CORNIX_DEVICE))
+    ctrl.suspend_display()
+    ctrl.resume_display()
+    sim.frame(Pose(0.22, 0))
+    assert not guard.external_drag_active()
+    assert ctrl.state == State.INPUT_GUARDED
+    assert len(received) == 1  # Never release a button owned by the device.
+
+
+def test_external_drag_requires_matched_down_and_live_hold(monkeypatch):
+    q = pytest.importorskip("Quartz")
+    held = {0}
+    now = [0.0]
+    monkeypatch.setattr(q, "CGEventSourceButtonState", lambda state, b: state == 1 and b in held)
+    settings = InputGuardSettings(external_drag=True, excluded_devices=(ExcludedDevice(
+        vendor_id=CORNIX_DEVICE.vendor_id, product_id=CORNIX_DEVICE.product_id,
+    ),))
+    guard = InputGuardMonitor(
+        settings, clock=lambda: now[0], device_resolver=lambda event: event.device
+    )
+    down = DeviceEvent(1, CORNIX_DEVICE)
+    assert guard.reserves_left_down(down)
+    assert not guard.reserves_left_down(DeviceEvent(1, TRACKPAD_DEVICE))
+    for device in (None, TRACKPAD_DEVICE, HIDDeviceInfo(name="Karabiner VirtualHIDPointing")):
+        assert guard.handle_event(DeviceEvent(1, device))
+        assert not guard.external_drag_active()
+    assert not guard.handle_event(DeviceEvent(6, CORNIX_DEVICE, dx=1))
+    assert not guard.external_drag_active()
+    guard.handle_event(down)
+    assert guard.external_drag_active()
+    held.clear()  # Disconnect or a lost up.
+    assert not guard.external_drag_active()
+    held.add(0)
+    assert guard.system_input_active()
+    guard.handle_event(down)
+    guard.handle_event(DeviceEvent(5, TRACKPAD_DEVICE, dx=2))
+    assert not guard.external_drag_active()
+    guard.handle_event(down)
+    now[0] += 121
+    assert not guard.external_drag_active()
+    assert guard.system_input_active()
+    guard.handle_event(down)
+    guard.configure(replace(settings, external_drag=False))
+    guard.handle_event(down)
+    assert not guard.external_drag_active()

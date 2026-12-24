@@ -301,6 +301,7 @@ class Config:
             },
             "input_guard": {
                 "enabled": self.input_guard.enabled,
+                "external_drag": self.input_guard.external_drag,
                 "timeout_ms": self.input_guard.timeout_ms,
                 "excluded_devices": [
                     device.to_config_entry()
@@ -521,6 +522,9 @@ def _input_guard_from_dict(data: dict[str, Any]) -> InputGuardConfig:
     enabled = raw.get("enabled", True)
     if not isinstance(enabled, bool):
         raise ConfigError(f"'input_guard.enabled' must be true or false, got {enabled!r}")
+    external_drag = raw.get("external_drag", False)
+    if not isinstance(external_drag, bool):
+        raise ConfigError("'input_guard.external_drag' must be true or false")
     timeout_raw = raw.get("timeout_ms", DEFAULT_INPUT_GUARD_TIMEOUT_MS)
     if (
         isinstance(timeout_raw, bool)
@@ -542,6 +546,7 @@ def _input_guard_from_dict(data: dict[str, Any]) -> InputGuardConfig:
         enabled=enabled,
         timeout_ms=float(timeout_raw),
         excluded_devices=excluded_devices,
+        external_drag=external_drag,
     )
 
 
@@ -885,8 +890,10 @@ def save_cornix_fine_keys(
     _atomic_write(path, json.dumps(data, indent=2) + "\n")
 
 
-def _save_section_enabled(section_name: str, enabled: bool, path: Path) -> None:
-    """Atomically set ``<section>.enabled`` while preserving every other field."""
+def _save_section_enabled(
+    section_name: str, enabled: bool, path: Path, *, key: str = "enabled"
+) -> None:
+    """Atomically set a switch while preserving every other field."""
     path = Path(path)
     value = bool(enabled)
     try:
@@ -905,13 +912,17 @@ def _save_section_enabled(section_name: str, enabled: bool, path: Path) -> None:
         section = dict(raw_section)
     else:
         raise ConfigError(f"'{section_name}' must be an object, got {raw_section!r}")
-    section["enabled"] = value
+    section[key] = value
     data[section_name] = section
     try:
         config_from_dict(data)
     except ConfigError as e:
         raise ConfigError(f"refusing to save invalid config: {e}") from e
     _atomic_write(path, json.dumps(data, indent=2) + "\n")
+
+
+def save_external_drag(enabled: bool, path: Path = CONFIG_PATH) -> None:
+    _save_section_enabled("input_guard", enabled, path, key="external_drag")
 
 
 def save_cornix_enabled(enabled: bool, path: Path = CONFIG_PATH) -> None:

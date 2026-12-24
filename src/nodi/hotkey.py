@@ -676,6 +676,7 @@ class GlobalHotkey:
         mouse_triggers_enabled: bool = False,
     ):
         self._on_action = on_action
+        self.reserve_mouse_down: Callable[[object], bool] | None = None
         self.on_escape: Callable[[], bool] | None = None
         self._callbacks: dict[str, Callable[[], None]] = {}
         for action_id, callback in (
@@ -904,6 +905,8 @@ class GlobalHotkey:
                 if not self._mouse_triggers_enabled or is_self_generated(event):
                     return
                 try:
+                    if self.reserve_mouse_down and self.reserve_mouse_down(event):
+                        return
                     self.dispatch_mouse(int(event.buttonNumber()), int(event.modifierFlags()))
                 except Exception:
                     log.exception("mouse trigger handler failed")

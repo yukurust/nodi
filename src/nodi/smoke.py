@@ -15,6 +15,7 @@ def main() -> int:
         "AVFoundation",
         "Quartz",
         "ApplicationServices",
+        "ServiceManagement",
         "rumps",
         "cv2",
         "hid",
@@ -29,6 +30,7 @@ def main() -> int:
     from .controller import Controller
     from .cursor import ScreenRect, VirtualCursor
     from .input_device import ExcludedDevice, HIDDeviceInfo
+    from .login_item import login_item
     from .main_window import DeviceExclusionSheet, ShortcutRecorderSheet, create_main_window
     from .ui_model import (
         WindowActions,
@@ -110,6 +112,7 @@ def main() -> int:
     frame = window.frame()
     print(
         "smoke ok: "
+        f"login={login_item()} "
         f"camera={snapshot_permissions.camera} "
         f"accessibility={snapshot_permissions.accessibility} "
         f"input_monitoring={snapshot_permissions.input_monitoring} "

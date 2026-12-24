@@ -34,6 +34,7 @@ from .input_device import (
     parse_manual_device_exclusion,
     remove_excluded_device,
 )
+from .login_item import DESCRIPTION as LOGIN_DESCRIPTION
 from .ui_model import (
     RECORDER_ASSIGNED,
     RECORDER_CANCELLED,
@@ -3513,6 +3514,15 @@ class MainWindowController(Foundation.NSObject):
             _add_fill(inner, row)
             self._permission_row_views[key] = (row, sep)
         self._add_page_section(page, "許可の状態", box)
+        startup, startup_inner = _make_card()
+        _add_fill(
+            startup_inner,
+            self._make_switch_row(
+                "login", "ログイン時に起動", LOGIN_DESCRIPTION,
+                "power", "onLoginSwitch:",
+            ),
+        )
+        self._add_page_section(page, "起動", startup)
         self._add_page_section(
             page,
             None,
@@ -4110,6 +4120,26 @@ class MainWindowController(Foundation.NSObject):
         return sheet
 
     # ------------------------------------------------------------------ AppKit window delegate
+    @objc.python_method
+    def _refresh_login_item(self, enabled: bool | None = None) -> None:
+        if self._actions.login_item is None:
+            return
+        state = self._actions.login_item(enabled)
+        switch = self._switches["login"][0]
+        switch.set_on(state.enabled, animated=True)
+        switch.setEnabled_(state.editable)
+        caption = state.message or LOGIN_DESCRIPTION
+        switch.set_help_text(caption)
+        label = self._switch_captions["login"][0]
+        label.setStringValue_(caption)
+        label.setToolTip_(caption)
+
+    def windowDidBecomeKey_(self, _notification: Any) -> None:
+        self._refresh_login_item()
+
+    def onLoginSwitch_(self, sender: Any) -> None:
+        self._refresh_login_item(self._switch_value(sender))
+
     def windowDidResize_(self, _notification: Any) -> None:  # pragma: no cover - AppKit
         self._layout_scroll_content()
 

@@ -242,7 +242,9 @@ dependencies = [
     { name = "opencv-python" },
     { name = "pyobjc-framework-applicationservices" },
     { name = "pyobjc-framework-avfoundation" },
+    { name = "pyobjc-framework-coreservices" },
     { name = "pyobjc-framework-quartz" },
+    { name = "pyobjc-framework-servicemanagement" },
     { name = "rumps" },
 ]
 
@@ -263,7 +265,9 @@ requires-dist = [
     { name = "opencv-python", specifier = ">=4.9" },
     { name = "pyobjc-framework-applicationservices", specifier = ">=10.0" },
     { name = "pyobjc-framework-avfoundation", specifier = ">=13.1" },
+    { name = "pyobjc-framework-coreservices", specifier = ">=13.1" },
     { name = "pyobjc-framework-quartz", specifier = ">=10.0" },
+    { name = "pyobjc-framework-servicemanagement", specifier = ">=13.1" },
     { name = "rumps", specifier = ">=0.4.0" },
 ]
 
@@ -519,6 +523,20 @@ wheels = [
 ]
 
 [[package]]
+name = "pyobjc-framework-coreservices"
+version = "13.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "pyobjc-core" },
+    { name = "pyobjc-framework-cocoa" },
+    { name = "pyobjc-framework-fsevents" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/ec/a3/2fddf47a9e712e15dfc89b6d4c5bcfbb701390070e1daf7b76dffd6d096e/pyobjc_framework_coreservices-13.1.tar.gz", hash = "sha256:6d750b717a4fb8ab383edb5f689425c4c61d75481867802cc12961dc1e385619", size = 396809, upload-time = "2026-11-24T20:25:18.936Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/16/97/ec61efdc2026b843652b24b78ef7876811924e66c6387d3ee01eccbd5914/pyobjc_framework_coreservices-13.1-cp312-cp312-macosx_10_13_universal2.whl", hash = "sha256:ff8c4ea7503f45ff816eb9b29ee2ced4b8f9bd1fb459367b6b4c8a44752450a4", size = 30150, upload-time = "2026-11-24T20:16:43.315Z" },
+]
+
+[[package]]
 name = "pyobjc-framework-coretext"
 version = "13.1"
 source = { registry = "https://pypi.org/simple" }
@@ -533,6 +551,19 @@ wheels = [
 ]
 
 [[package]]
+name = "pyobjc-framework-fsevents"
+version = "13.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "pyobjc-core" },
+    { name = "pyobjc-framework-cocoa" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/e7/12/17073039af80b29ca314e1d0ca3298a33b9626f0750268d2e6003e29828b/pyobjc_framework_fsevents-13.1.tar.gz", hash = "sha256:afa2f7fbcae588ec0c0fb5cdc89859aee26899ddffceeb77ebf468c0cd847001", size = 28418, upload-time = "2026-11-24T20:25:34.006Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/83/31/cbf4ff28024e129555a0c0fc3493fc82311e9441b7345b98b717461b6217/pyobjc_framework_fsevents-13.1-cp312-cp312-macosx_10_13_universal2.whl", hash = "sha256:7c86c1e0ba0438bf4f6ff6d7b614f98a649b0170c39a4915fdff80967893756a", size = 12667, upload-time = "2026-11-24T20:17:52.603Z" },
+]
+
+[[package]]
 name = "pyobjc-framework-quartz"
 version = "13.1"
 source = { registry = "https://pypi.org/simple" }
@@ -543,6 +574,19 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/76/07/8593e98a622f08b80b0d7622d1598be25ccdb506fce1bb38f5d46a2e6aec/pyobjc_framework_quartz-13.1.tar.gz", hash = "sha256:08ac31f4193e8f433cadc53d4e3681cc39021c5846de75424a317e51d20885b1", size = 3396157, upload-time = "2026-11-24T20:26:22.141Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/a5/14/465bf0460f8f82d36d4dffe0abea6de9f95d0e2088fc6a6cc0345bae2336/pyobjc_framework_quartz-13.1-cp312-cp312-macosx_10_13_universal2.whl", hash = "sha256:c7806ed9f79778b2668c79ce8dc1bc540bfc1de0f77a143eea289dcc078ffb77", size = 212534, upload-time = "2026-11-24T20:21:51.794Z" },
+]
+
+[[package]]
+name = "pyobjc-framework-servicemanagement"
+version = "13.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "pyobjc-core" },
+    { name = "pyobjc-framework-cocoa" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/72/6a/c8a1f660586bef3d16659ecb074561376575ca2aa54823d15738accabbbb/pyobjc_framework_servicemanagement-13.1.tar.gz", hash = "sha256:b5e6faaecf5a01a03d2eac2e256b4a7c5e9462d9dc4bd6b7169014b6129d1813", size = 15522, upload-time = "2026-11-24T20:26:34.544Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/43/e2/f3688297228e3d85b4223b40ab5ae628db10334d2da6397965c59ae58ac1/pyobjc_framework_servicemanagement-13.1-py2.py3-none-any.whl", hash = "sha256:6391dfc1199093782d8de0b1195221de10db7e142ee5a7c24b03a39d3af735c7", size = 5396, upload-time = "2026-11-24T20:23:00.022Z" },
 ]
 
 [[package]]

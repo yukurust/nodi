@@ -13,6 +13,8 @@ dependencies = [
     "pyobjc-framework-ApplicationServices>=10.0",
     "hidapi>=0.16.0",
     "pyobjc-framework-avfoundation>=13.1",
+    "pyobjc-framework-servicemanagement>=13.1",
+    "pyobjc-framework-coreservices>=13.1",
 ]
 
 [project.scripts]

@@ -29,6 +29,7 @@ from .input_device import (
     HIDDeviceInfo,
     excluded_devices_summary,
 )
+from .login_item import LoginState
 from .permissions import PermissionSnapshot, privacy_settings_url
 
 # Tone names used by the AppKit renderer to pick system colours / symbols.
@@ -104,6 +105,8 @@ SIDEBAR_CATEGORIES: tuple[SidebarCategory, ...] = (
             "状態",
             "設定",
             "ようこそ",
+            "ログイン時に起動",
+            "自動起動",
             "使い始める",
             "準備",
             "一時停止",
@@ -693,6 +696,7 @@ class WindowActions:
     list_hid_devices: Callable[[], list[HIDDeviceInfo]] | None = None
     set_cornix: Callable[[bool], None] | None = None
     set_click_triggers: Callable[[bool], None] | None = None
+    login_item: Callable[[bool | None], LoginState] | None = None
     set_external_drag: Callable[[bool], None] | None = None
     set_click_output: Callable[[bool], None] | None = None
 

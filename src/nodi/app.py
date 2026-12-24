@@ -34,6 +34,7 @@ from .hotkey import GlobalHotkey
 from .input_device import ExcludedDevice
 from .input_device import list_hid_devices as discover_hid_devices
 from .ipc import dispatch_command
+from .login_item import login_item
 from .permissions import PermissionSnapshot
 from .runner import TrackingLoop
 from .ui_model import WindowActions, build_window_snapshot, menu_bar_symbol
@@ -536,6 +537,7 @@ class NodiApp(rumps.App):
             list_hid_devices=self._list_hid_devices,
             set_cornix=self._set_cornix,
             set_click_triggers=self._set_click_triggers,
+            login_item=login_item,
             set_external_drag=self._set_external_drag,
             set_click_output=self._set_click_output,
         )

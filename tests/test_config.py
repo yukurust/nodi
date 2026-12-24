@@ -341,6 +341,7 @@ def test_input_guard_defaults_round_trip_and_override(tmp_path):
     assert Config().to_dict()["input_guard"] == {
         "enabled": True,
         "timeout_ms": 2000.0,
+        "external_drag": False,
         "excluded_devices": [],
     }
 
@@ -622,6 +623,7 @@ def test_input_guard_excluded_devices_defaults_and_roundtrip(tmp_path):
     assert Config().to_dict()["input_guard"] == {
         "enabled": True,
         "timeout_ms": 2000.0,
+        "external_drag": False,
         "excluded_devices": [],
     }
 
@@ -772,3 +774,19 @@ def test_save_input_guard_exclusions_creates_file_and_refuses_unsafe_ones(tmp_pa
             (ExcludedDevice(name="Bad", vendor_id=70000),), invalid_id
         )
     assert json.loads(invalid_id.read_text()) == {"note": "keep"}
+
+
+def test_external_drag_saved_without_overwriting_exclusions(tmp_path):
+    from nodi.config import save_external_drag
+
+    path = tmp_path / "config.json"
+    path.write_text('{"input_guard":{"excluded_devices":["Cornix"]},"other":42}')
+    for enabled in (True, False):
+        save_external_drag(enabled, path)
+        assert load_config(path).input_guard.external_drag is enabled
+        assert json.loads(path.read_text()) == {
+            "input_guard": {"excluded_devices": ["Cornix"], "external_drag": enabled},
+            "other": 42,
+        }
+    with pytest.raises(ConfigError, match="external_drag"):
+        config_from_dict({"input_guard": {"external_drag": "yes"}})

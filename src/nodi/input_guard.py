@@ -89,6 +89,7 @@ class InputGuardSettings:
     enabled: bool = True
     timeout_ms: float = DEFAULT_TIMEOUT_MS
     excluded_devices: tuple[ExcludedDevice, ...] = ()
+    external_drag: bool = False
 
 
 @dataclass(frozen=True)
@@ -212,6 +213,7 @@ class InputGuardMonitor:
         self._last_input_at: float | None = None
         self._last_kind: str | None = None
         self._excluded_buttons: set[int] = set()
+        self._external_down_at: float | None = None
         self._warning: str | None = None
         self._monitors: list[Any] = []
         self._started = False
@@ -253,6 +255,39 @@ class InputGuardMonitor:
         with self._lock:
             self._on_input = callback
 
+    def reserves_left_down(self, event: Any) -> bool:
+        """Filter click shortcuts independently of NSEvent monitor callback order."""
+        settings = self.settings
+        if not settings.enabled or not settings.external_drag or int(event.type()) != 1:
+            return False
+        device = self._resolve_device(event)
+        return device is not None and is_device_excluded(device, settings.excluded_devices)
+
+    def cancel_external_drag(self) -> None:
+        """Forget ownership without releasing a physical button."""
+        with self._lock:
+            if self._external_down_at is not None:
+                self._external_down_at = None
+                self._excluded_buttons.discard(0)
+
+    def external_drag_active(self) -> bool:
+        """Require both a matched down and a live physical hold, even after a lost up."""
+        with self._lock:
+            if self._external_down_at is None:
+                return False
+            try:
+                import Quartz as q
+
+                if self._clock() - self._external_down_at < 120 and q.CGEventSourceButtonState(
+                    q.kCGEventSourceStateHIDSystemState, 0
+                ):
+                    return True
+            except Exception:
+                log.debug("cannot verify physical hold", exc_info=True)
+            self._external_down_at = None
+            self._excluded_buttons.discard(0)
+            return False
+
     def system_input_active(self) -> bool:
         """Also cover input captured by macOS before it reaches NSEvent monitors."""
         import AppKit
@@ -270,6 +305,7 @@ class InputGuardMonitor:
                 for window in q.CGWindowListCopyWindowInfo(options, q.kCGNullWindowID) or ():
                     if is_capture_overlay(window, pids):
                         return True
+            self.external_drag_active()  # expire missing ups before applying exclusions
             # Unknown sources (including events swallowed by another app) take priority.
             with self._lock:
                 buttons = set(range(3)) - self._excluded_buttons
@@ -307,6 +343,7 @@ class InputGuardMonitor:
     def configure(self, settings: InputGuardSettings) -> None:
         with self._lock:
             self._settings = settings
+            self._external_down_at = None
             self._excluded_buttons.clear()
             started = self._started
             installed = self._installed
@@ -325,6 +362,7 @@ class InputGuardMonitor:
         self._teardown()
         with self._lock:
             self._started = False
+            self._external_down_at = None
             self._excluded_buttons.clear()
             self._last_input_at = None
             self._last_kind = None
@@ -341,7 +379,8 @@ class InputGuardMonitor:
         with self._lock:
             if not self._settings.enabled:
                 return False
-            exclusions = self._settings.excluded_devices
+            settings = self._settings
+            exclusions = settings.excluded_devices
         if is_self_generated(event):
             return False
         try:
@@ -368,12 +407,23 @@ class InputGuardMonitor:
         if kind in (CLICK, DRAG):
             button = int(event.buttonNumber()) if hasattr(event, "buttonNumber") else 0
             with self._lock:
-                if excluded and event_type not in (2, 4, 26):
+                if settings is not self._settings:
+                    return False
+                if settings.external_drag and button == 0:
+                    # A dragged event alone cannot establish ownership.
+                    if event_type == 1 and excluded:
+                        self._external_down_at = self._clock()
+                        self._excluded_buttons.add(0)
+                    elif event_type == 2 or not excluded:
+                        self._external_down_at = None
+                        self._excluded_buttons.discard(0)
+                elif excluded and event_type not in (2, 4, 26):
                     self._excluded_buttons.add(button)
                 else:
                     self._excluded_buttons.discard(button)
         if excluded:
             return False
+        self.cancel_external_drag()
         self._record_input(pointer)
         return True
 

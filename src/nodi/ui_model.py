@@ -665,6 +665,7 @@ class WindowSnapshot:
     guard_excluded_devices: tuple[ExcludedDevice, ...] = ()
     cornix_enabled: bool = False
     click_triggers_enabled: bool = False
+    external_drag: bool = False
     click_output_enabled: bool = True
     click_caption: str = ""
 
@@ -692,6 +693,7 @@ class WindowActions:
     list_hid_devices: Callable[[], list[HIDDeviceInfo]] | None = None
     set_cornix: Callable[[bool], None] | None = None
     set_click_triggers: Callable[[bool], None] | None = None
+    set_external_drag: Callable[[bool], None] | None = None
     set_click_output: Callable[[bool], None] | None = None
 
 
@@ -1211,6 +1213,7 @@ def build_window_snapshot(
         guard_excluded_devices=excluded_devices,
         cornix_enabled=bool(ctx.cornix.enabled),
         click_triggers_enabled=bool(ctx.click_triggers.enabled),
+        external_drag=ctx.input_guard.external_drag,
         click_output_enabled=bool(ctx.click_output.enabled),
         click_caption=click_caption,
     )

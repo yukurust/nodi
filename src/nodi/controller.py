@@ -499,7 +499,19 @@ class Controller:
                 except Exception:
                     log.debug("could not start Cornix monitor", exc_info=True)
 
+    def reserves_left_down(self, event: object) -> bool:
+        return bool(self._input_guard and self._input_guard.reserves_left_down(event))
+
+    def _external_drag_active(self) -> bool:
+        settings = self.config.input_guard
+        return bool(
+            settings.enabled and settings.external_drag and self._input_guard
+            and self._input_guard.external_drag_active()
+        )
+
     def _end_drag_locked(self) -> bool:
+        if self.config.input_guard.external_drag and self._input_guard:
+            self._input_guard.cancel_external_drag()
         if not self._dragging:
             return False
         error = self._click_emitter.drag("up")
@@ -520,7 +532,7 @@ class Controller:
                 self._display_suspended or self._halt or self._stopped
                 or self.state != State.RUNNING
                 or self._lost_since is not None or self._awaiting_initial_neutral
-                or not self.config.click_output.enabled
+                or not self.config.click_output.enabled or self._external_drag_active()
             ):
                 return False
             self._click_warning = self._click_emitter.drag("down")
@@ -536,6 +548,7 @@ class Controller:
         with self._lock:
             if (
                 self._display_suspended or self._stopped
+                or self._external_drag_active()
                 or not self.config.click_output.enabled or self._dragging
             ):
                 return False
@@ -557,6 +570,10 @@ class Controller:
 
     def request_middle_click(self) -> bool:
         return self.request_click(2)
+
+    def request_set_external_drag(self, enabled: bool) -> None:
+        with self._lock:
+            self._commands.append(("set_external_drag", bool(enabled)))
 
     def request_set_guard_exclusions(
         self, excluded_devices: tuple[ExcludedDevice, ...]
@@ -1196,6 +1213,11 @@ class Controller:
                     self._guard_active = False
                 self._update_status()
                 log.info("input guard: %s", "on" if enabled else "off")
+            elif name == "set_external_drag":
+                settings = replace(self.config.input_guard, external_drag=bool(arg))
+                self.config = replace(self.config, input_guard=settings)
+                if self._input_guard:
+                    self._input_guard.configure(settings)
             elif name == "set_guard_exclusions":
                 assert isinstance(arg, tuple)
                 settings = replace(
@@ -1413,7 +1435,8 @@ class Controller:
         with self._lock:
             if self._display_suspended or self._halt or self._stopped:
                 return False
-            if self._dragging:
+            external = self._external_drag_active()
+            if self._dragging or external:
                 if self._release_pending:
                     return False
                 error = self._click_emitter.drag("move", target)

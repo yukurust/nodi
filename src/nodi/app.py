@@ -23,6 +23,7 @@ from .config import (
     save_click_output_enabled,
     save_click_triggers_enabled,
     save_cornix_enabled,
+    save_external_drag,
     save_hotkeys,
     save_input_guard_exclusions,
 )
@@ -278,6 +279,7 @@ class NodiApp(rumps.App):
             mouse_triggers_enabled=controller.config.click_triggers.enabled,
         )
         self._hotkey.on_escape = controller.request_end_drag
+        self._hotkey.reserve_mouse_down = controller.reserves_left_down
         self._window_factory = window_factory
         self._permission_provider = permission_provider or permissions.query_permissions
         self._window: Any | None = None
@@ -534,6 +536,7 @@ class NodiApp(rumps.App):
             list_hid_devices=self._list_hid_devices,
             set_cornix=self._set_cornix,
             set_click_triggers=self._set_click_triggers,
+            set_external_drag=self._set_external_drag,
             set_click_output=self._set_click_output,
         )
 
@@ -745,6 +748,10 @@ class NodiApp(rumps.App):
             log.warning("could not save click trigger setting: %s", e)
         self._controller.request_set_click_triggers(value)
         self._hotkey.set_mouse_triggers_enabled(value)
+
+    def _set_external_drag(self, enabled: bool) -> None:
+        save_external_drag(enabled, self._config_path)
+        self._controller.request_set_external_drag(enabled)
 
     def _set_click_output(self, enabled: bool) -> None:
         value = bool(enabled)

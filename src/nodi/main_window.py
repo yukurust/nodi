@@ -3200,6 +3200,17 @@ class MainWindowController(Foundation.NSObject):
                 "onClickOutputSwitch:",
             ),
         )
+        _add_fill(options_inner, _make_inset_separator())
+        _add_fill(
+            options_inner,
+            self._make_switch_row(
+                "external_drag",
+                "外部機器の左ボタンでドラッグ",
+                "入力ガードをオンにし、下の除外機器に登録した機器で左ボタンを押しながら頭を動かします",
+                "hand.draw",
+                "onExternalDragSwitch:",
+            ),
+        )
         self._add_page_section(page, "オプション機能", options_box)
 
         excluded_box, excluded_inner = _make_card()
@@ -3212,10 +3223,9 @@ class MainWindowController(Foundation.NSObject):
             None,
             self._make_note_card(
                 "設定について",
-                "ここでの切り替えは、アプリを開いている間だけ有効です。"
+                "「オン / オフ」の変更はアプリを開いている間だけ有効です。"
                 "元に戻したいときは「このアプリについて」の「設定を再読み込み」を押してください。"
-                "「入力ガードの除外機器」の変更はすぐに設定ファイルに保存され、"
-                "入力ガードに反映されます。",
+                "「オプション機能」と「入力ガードの除外機器」の変更はすぐに保存されます。",
             ),
         )
         return page
@@ -4220,6 +4230,7 @@ class MainWindowController(Foundation.NSObject):
             "fine": snapshot.fine_mode_on,
             "cornix": snapshot.cornix_enabled,
             "click_triggers": snapshot.click_triggers_enabled,
+            "external_drag": snapshot.external_drag,
             "click_output": snapshot.click_output_enabled,
         }
         captions = {
@@ -4392,6 +4403,10 @@ class MainWindowController(Foundation.NSObject):
         callback = self._actions.set_click_triggers
         if callback is not None:
             self._invoke(callback, self._switch_value(sender))
+
+    def onExternalDragSwitch_(self, sender: Any) -> None:
+        if self._actions.set_external_drag is not None:
+            self._invoke(self._actions.set_external_drag, self._switch_value(sender))
 
     def onClickOutputSwitch_(self, sender: Any) -> None:
         callback = self._actions.set_click_output

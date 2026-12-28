@@ -1,5 +1,4 @@
-"""Cursor backends. The real one only ever *moves* the pointer (CGWarpMouseCursorPosition);
-it never posts click, drag or scroll events."""
+"""Cursor backends for ordinary pointer movement. Clicks and drags live in clicker.py."""
 
 from __future__ import annotations
 
@@ -10,6 +9,9 @@ from typing import Protocol
 from .mapping import clamp
 
 log = logging.getLogger(__name__)
+
+
+SELF_GENERATED_EVENT_USER_DATA = 0x48435243  # "HCRC"
 
 
 @dataclass(frozen=True)
@@ -62,6 +64,14 @@ class QuartzCursor:
         import Quartz
 
         self._q = Quartz
+        # Preflight once at startup without prompting. A denied post is silently dropped.
+        self._source = None
+        if Quartz.CGPreflightPostEventAccess():
+            self._source = Quartz.CGEventSourceCreate(
+                Quartz.kCGEventSourceStateCombinedSessionState
+            )
+            if self._source is not None:
+                Quartz.CGEventSourceSetLocalEventsSuppressionInterval(self._source, 0.0)
         # Without this macOS ignores the physical mouse for 0.25 s after every warp.
         try:
             Quartz.CGSetLocalEventsSuppressionInterval(0.0)
@@ -79,7 +89,19 @@ class QuartzCursor:
         # Never leave the main display, whatever the caller passes.
         x = clamp(x, rect.x, rect.x + rect.width - 1)
         y = clamp(y, rect.y, rect.y + rect.height - 1)
-        err = self._q.CGWarpMouseCursorPosition((x, y))
+        q = self._q
+        # A warp alone skips mouseMoved, leaving the target app's hover and cursor stale.
+        if self._source is not None:
+            event = q.CGEventCreateMouseEvent(
+                self._source, q.kCGEventMouseMoved, (x, y), q.kCGMouseButtonLeft
+            )
+            if event is not None:
+                q.CGEventSetIntegerValueField(
+                    event, q.kCGEventSourceUserData, SELF_GENERATED_EVENT_USER_DATA
+                )
+                q.CGEventPost(q.kCGSessionEventTap, event)
+                return
+        err = q.CGWarpMouseCursorPosition((x, y))
         if err != 0:
             log.warning("CGWarpMouseCursorPosition failed with error %s", err)
 

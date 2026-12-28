@@ -144,7 +144,7 @@ class Controller:
         self._fine_requested = False  # Guarded by _lock.
         self._stopped = False
         self._display_suspended = False
-        self._rebase_after_wake = False
+        self._rebase_without_output = False
 
         self.config = config
         self.mapper = Mapper(config.calibration, config.gain_x, config.gain_y, config.curve)
@@ -689,7 +689,7 @@ class Controller:
         self._clear_fine()
         self._initial_stabilizer.reset()
         self._magnet.reset()
-        self._rebase_after_wake = True
+        self._rebase_without_output = True
         with self._lock:
             # A pointer callback can have halted output just before sleep without
             # a frame to enter INPUT_GUARDED. Re-evaluate the guard before tracking.
@@ -866,11 +866,17 @@ class Controller:
         """Install the input guard monitor (safe to call on the main thread before the run loop)."""
         self._ensure_input_guard_started()
 
+    def _recent_physical_input(self) -> bool:
+        check = getattr(self._input_guard, "recent_physical_input", None)
+        return bool(self.config.input_guard.enabled and check and check())
+
     def _input_guard_timer_active(self, now: float) -> bool:
         monitor = self._input_guard
         settings = self.config.input_guard
         if monitor is None or not settings.enabled:
             return False
+        if self._recent_physical_input():
+            return True
         try:
             system_active = getattr(monitor, "system_input_active", None)
             if system_active and system_active():
@@ -903,7 +909,7 @@ class Controller:
                 self._set_halt(True)
                 self._set_state(State.RUNNING)
                 return
-            self._pending = "rebase"
+            self._rebase_without_output = True
             self._set_halt(False)
             if self._lost_since is not None and now - self._lost_since >= FACE_LOST_TIMEOUT:
                 self._set_state(State.FACE_LOST)
@@ -1338,10 +1344,10 @@ class Controller:
         rect = self._cursor.screen()
         origin = (rect.x, rect.y)
 
-        waking = self._rebase_after_wake
-        if waking:
+        anchor_only = self._rebase_without_output
+        if anchor_only:
             self._pending = "rebase"
-            self._rebase_after_wake = False
+            self._rebase_without_output = False
         if self._pending is not None:
             self._last_target = None
             self._magnet.reset()
@@ -1393,7 +1399,7 @@ class Controller:
                 clamp(fx_point, rect.x, rect.x + max(rect.width - 1.0, 0.0)),
                 clamp(fy_point, rect.y, rect.y + max(rect.height - 1.0, 0.0)),
             )
-            moved = self._warp(target)
+            moved = not anchor_only and self._warp(target)
             return FrameResult(
                 self.state,
                 pose,
@@ -1414,8 +1420,8 @@ class Controller:
                 self.state, pose, (nx, ny), raw_target, moved, raw_target=raw_target
             )
 
-        if waking:
-            # Do not let magnet snap or screen clamping move the pointer on wake.
+        if anchor_only:
+            # Do not let magnet snap or screen clamping move the pointer on wake or handoff.
             return FrameResult(self.state, pose, (nx, ny), raw_target, False, raw_target=raw_target)
         target = self._magnet.apply(raw_target, rect, now)
         snapped = self._magnet.locked_target is not None
@@ -1434,6 +1440,11 @@ class Controller:
             return False
         with self._lock:
             if self._display_suspended or self._halt or self._stopped:
+                return False
+            # Input may have arrived while mapping the pose or querying AX targets.
+            if self._recent_physical_input():
+                self._end_drag_locked()
+                self._rebase_without_output = True
                 return False
             external = self._external_drag_active()
             if self._dragging or external:

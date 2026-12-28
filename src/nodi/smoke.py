@@ -24,6 +24,7 @@ def main() -> int:
         importlib.import_module(module_name)
 
     import AppKit
+    import Quartz
 
     from . import app_menus, permissions
     from .config import Config
@@ -115,6 +116,7 @@ def main() -> int:
         f"login={login_item()} "
         f"camera={snapshot_permissions.camera} "
         f"accessibility={snapshot_permissions.accessibility} "
+        f"post_events={Quartz.CGPreflightPostEventAccess()} "
         f"input_monitoring={snapshot_permissions.input_monitoring} "
         f"rows={len(snapshot.rows)} "
         f"pages={len(pages)} "

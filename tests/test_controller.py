@@ -644,14 +644,15 @@ def test_virtual_cursor_clamps():
 
 def test_source_never_synthesizes_clicks_drags_or_scrolls_except_optional_click_output():
     src_dir = pathlib.Path(__file__).parents[1] / "src/nodi"
-    # Cursor tracking modules still only warp the pointer. Synthesized clicks live in the
-    # optional clicker module (controlled by click_output.enabled), never in tracking code.
+    # Only the cursor backend can post ordinary motion. Button events stay in clicker.
     tracking_src = "\n".join(
         p.read_text() for p in src_dir.glob("*.py") if p.name != "clicker.py"
     )
+    cursor_src = (src_dir / "cursor.py").read_text()
+    for api in ("CGEventPost", "CGEventCreateMouseEvent"):
+        assert tracking_src.count(api) == cursor_src.count(api) == 1
+    assert "kCGEventMouseMoved" in cursor_src
     for forbidden in (
-        "CGEventPost",
-        "CGEventCreateMouseEvent",
         "CGEventCreateScrollWheelEvent",
         "kCGEventLeftMouse",
         "kCGEventRightMouse",

@@ -17,12 +17,9 @@ import time
 from collections.abc import Callable
 from typing import Any
 
-from .cursor import accessibility_trusted
+from .cursor import SELF_GENERATED_EVENT_USER_DATA, accessibility_trusted
 
 log = logging.getLogger(__name__)
-
-# Private marker written to kCGEventSourceUserData on every synthesized event.
-SELF_GENERATED_EVENT_USER_DATA = 0x48435243  # "HCRC"
 
 CLICK_BUTTON_LEFT = 0
 CLICK_BUTTON_RIGHT = 1

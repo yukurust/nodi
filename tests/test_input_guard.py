@@ -275,6 +275,10 @@ class FakeNSEvent:
         self.handler = handler
         return self.result
 
+    def addLocalMonitorForEventsMatchingMask_handler_(self, mask, handler):
+        self.local_handler = handler
+        return handler
+
     def removeMonitor_(self, monitor):
         self.removed.append(monitor)
 
@@ -314,12 +318,15 @@ def test_monitor_install_registers_pointer_mask_and_removes_on_close(monkeypatch
     assert not (nsevent.masks[0] & 0x400)  # keyDown
     nsevent.handler(FakeEvent(1))
     assert triggered == [1]
+    local = FakeEvent(5, dx=0.01)
+    assert nsevent.local_handler(local) is local
+    assert triggered == [1, 1]
     # Starting again is idempotent; closing removes the installed monitor.
     monitor.start()
     assert nsevent.add_calls == 1
     monitor.close()
     assert not monitor.installed and not monitor.running
-    assert len(nsevent.removed) == 1
+    assert len(nsevent.removed) == 2
 
 
 def test_monitor_install_failure_warns_once_and_disables_the_guard(monkeypatch, caplog):
@@ -357,7 +364,7 @@ def test_monitor_configure_disable_and_reenable(monkeypatch):
     monitor.configure(InputGuardSettings(enabled=False, timeout_ms=500))
     assert not monitor.installed
     assert monitor.warning is None
-    assert len(nsevent.removed) == 1
+    assert len(nsevent.removed) == 2
     monitor.configure(InputGuardSettings(enabled=True, timeout_ms=500))
     assert monitor.installed
     assert nsevent.add_calls == 2
@@ -1112,6 +1119,7 @@ def test_external_drag_quartz_receiver(make, monkeypatch):
     from nodi.clicker import SELF_GENERATED_EVENT_USER_DATA, ClickEmitter
 
     held = set()
+    monkeypatch.setattr(q, "CGEventSourceSecondsSinceLastEventType", lambda *_: 100)
     received = []
     monkeypatch.setattr(q, "CGEventSourceButtonState", lambda state, b: state == 1 and b in held)
     monkeypatch.setattr(q, "CGEventPost", lambda tap, event: received.append((tap, event)))
@@ -1244,3 +1252,117 @@ def test_cursor_warps_if_posting_denied_or_event_creation_fails(monkeypatch, all
     monkeypatch.setattr(cursor, "screen", lambda: SCREEN)
     cursor.move_to(42, -5)
     assert warps == [(42, 0)]
+
+
+@pytest.mark.parametrize("kind", [1, 2, 3, 4, 5, 6, 7, 22, 25, 26, 27])
+def test_physical_timer_without_appkit(make, monkeypatch, kind):
+    q = pytest.importorskip("Quartz")
+    times = {10: 100, 11: 100}  # Even recent typing must not stop head control.
+
+    def age(state, event_type):
+        assert state == q.kCGEventSourceStateHIDSystemState
+        return sim.t - times.get(event_type, 0)
+
+    monkeypatch.setattr(q, "CGEventSourceSecondsSinceLastEventType", age)
+    guard = InputGuardMonitor(clock=lambda: sim.t)
+    monkeypatch.setattr(guard, "start", lambda: None)
+    monkeypatch.setattr(guard, "system_input_active", lambda: False)
+    guard._fail("unavailable")
+    ctrl, cursor, sim = make(_fast_config(), has_saved=True, input_guard_monitor=guard)
+    sim.frame(Pose(0, 0))
+    assert ctrl.state == State.RUNNING
+    cursor.moves.clear()
+    for i in range(5):
+        times[kind] = sim.t
+        cursor.set_position(200 + i, 250)
+        sim.hold(0.2, 0, 1.95)
+        assert ctrl.state == State.INPUT_GUARDED
+        assert not cursor.moves
+    sim.t = times[kind] + 1.999
+    assert guard.recent_physical_input()
+    sim.t = times[kind] + 2.001
+    assert not guard.recent_physical_input()
+    sim.frame(Pose(0.2, 0))
+    assert ctrl.state == State.RUNNING
+    assert not cursor.moves
+    assert cursor.position() == (204, 250)
+    sim.frame(Pose(0.23, 0))
+    assert cursor.moves
+
+
+def test_input_arriving_between_mapping_and_post_cancels_output(make, monkeypatch):
+    ctrl, cursor, sim, guard = _guard_setup(make)
+    sim.frame(Pose(0, 0))
+    cursor.moves.clear()
+    checks = iter([False, True])
+    guard.recent_physical_input = lambda: next(checks)
+    sim.frame(Pose(0.2, 0))
+    assert not cursor.moves
+    guard.recent_physical_input = lambda: False
+    cursor.set_position(410, 255)
+    sim.frame(Pose(0.2, 0))
+    assert not cursor.moves
+    assert cursor.position() == (410, 255)
+
+
+def test_hid_exclusion_does_not_mask_new_input_or_other_devices(monkeypatch):
+    q = pytest.importorskip("Quartz")
+    now = [100.0]
+    times = {1: 99.999}
+    monkeypatch.setattr(
+        q, "CGEventSourceSecondsSinceLastEventType", lambda _, k: now[0] - times.get(k, 0)
+    )
+    guard = InputGuardMonitor(
+        InputGuardSettings(excluded_devices=(ExcludedDevice(name="Cornix"),)),
+        clock=lambda: now[0], device_resolver=lambda event: event.device,
+    )
+    assert not guard.handle_event(DeviceEvent(1, CORNIX_DEVICE))
+    assert not guard.recent_physical_input()
+    now[0] += 0.01
+    times[5] = now[0]
+    assert guard.recent_physical_input()
+    times.clear()
+    times[1] = now[0]
+    assert guard.recent_physical_input()
+    for device in (TRACKPAD_DEVICE, HIDDeviceInfo(name="USB Mouse"), None,
+                   HIDDeviceInfo(name="Bluetooth Mouse"), TRACKPAD_DEVICE):
+        assert guard.handle_event(DeviceEvent(5, device, dx=0.001))
+        assert guard.recent_physical_input()
+
+
+def test_disconnected_excluded_button_does_not_hide_a_new_hold(monkeypatch):
+    q = pytest.importorskip("Quartz")
+    held = {0}
+    monkeypatch.setattr(q, "CGEventSourceButtonState", lambda _, b: b in held)
+    guard = InputGuardMonitor(
+        InputGuardSettings(excluded_devices=(ExcludedDevice(name="Cornix"),)),
+        device_resolver=lambda event: event.device,
+    )
+    assert not guard.handle_event(DeviceEvent(1, CORNIX_DEVICE))
+    assert not guard.system_input_active()
+    held.clear()  # Unplugged before the up was delivered.
+    assert not guard.system_input_active()
+    for button in range(5):
+        held.add(button)
+        assert guard.system_input_active()
+        held.clear()
+        assert not guard.system_input_active()
+
+
+def test_hid_poll_survives_monitor_failure_and_recovery(monkeypatch):
+    q = pytest.importorskip("Quartz")
+    ns = FakeNSEvent(result=None)
+    monkeypatch.setattr(input_guard, "_load_appkit", lambda: FakeAppKit(ns))
+    ages = {5: 0.01}
+    monkeypatch.setattr(q, "CGEventSourceSecondsSinceLastEventType", lambda _, k: ages.get(k, 10))
+    guard = InputGuardMonitor()
+    guard.start()
+    assert guard.warning and guard.recent_physical_input()
+    ns.result = object()
+    guard.configure(guard.settings)
+    assert guard.installed and not guard.warning
+    ages.clear()
+    assert not guard.recent_physical_input()
+    ns.handler(FakeEvent(22))
+    assert guard.recent_physical_input()
+    guard.close()

@@ -8,8 +8,8 @@ Cornix fine mode and nodi hotkeys do not trigger the guard.
 Synthesized pointer movements, clicks and drags carry a
 private source marker, so physical input remains detectable during output.
 
-If the monitor cannot be installed (permission missing, AppKit unavailable,
-etc.) the system button and screenshot checks still run.
+Physical HID timestamps also cover motion missed by AppKit. Session-level Nodi
+output does not advance these timestamps, even without an event monitor.
 """
 
 from __future__ import annotations
@@ -45,6 +45,8 @@ _MOVE_TYPES = frozenset({5})  # NSEventTypeMouseMoved
 _DRAG_TYPES = frozenset({6, 7, 27})  # left/right/other mouse dragged
 _CLICK_TYPES = frozenset({1, 2, 3, 4, 25, 26})  # left/right/other down/up
 _SCROLL_TYPES = frozenset({22})  # NSEventTypeScrollWheel
+# These NSEvent types have the same numeric values as their CGEvent counterparts.
+_HID_TYPES = _MOVE_TYPES | _DRAG_TYPES | _CLICK_TYPES | _SCROLL_TYPES
 _GESTURE_TYPES = frozenset(
     {
         18,  # rotate
@@ -213,6 +215,7 @@ class InputGuardMonitor:
         self._last_input_at: float | None = None
         self._last_kind: str | None = None
         self._excluded_buttons: set[int] = set()
+        self._excluded_at: dict[int, float] = {}
         self._external_down_at: float | None = None
         self._warning: str | None = None
         self._monitors: list[Any] = []
@@ -288,6 +291,35 @@ class InputGuardMonitor:
             self._excluded_buttons.discard(0)
             return False
 
+    def recent_physical_input(self) -> bool:
+        """Cover missing/delayed AppKit callbacks, including moves with zero delta."""
+        with self._lock:
+            settings = self._settings
+            if not settings.enabled:
+                return False
+            excluded_at = self._excluded_at.copy()
+            last = self._last_input_at
+        now = self._clock()
+        timeout = settings.timeout_ms / 1000
+        if last is not None and now - last < timeout:
+            return True
+        try:
+            import Quartz as q
+
+            # Session state would count our own hover, click and drag events.
+            for kind in _HID_TYPES:
+                age = q.CGEventSourceSecondsSinceLastEventType(
+                    q.kCGEventSourceStateHIDSystemState, kind
+                )
+                if 0 <= age < timeout:
+                    # A matched exclusion covers only events of this type up to
+                    # its delivery. A later movement from another device still wins.
+                    if kind not in excluded_at or now - age > excluded_at[kind]:
+                        return True
+        except Exception:
+            log.debug("physical pointer timestamps unavailable", exc_info=True)
+        return False
+
     def system_input_active(self) -> bool:
         """Also cover input captured by macOS before it reaches NSEvent monitors."""
         import AppKit
@@ -308,11 +340,14 @@ class InputGuardMonitor:
             self.external_drag_active()  # expire missing ups before applying exclusions
             # Unknown sources (including events swallowed by another app) take priority.
             with self._lock:
-                buttons = set(range(3)) - self._excluded_buttons
-            return any(
-                q.CGEventSourceButtonState(q.kCGEventSourceStateHIDSystemState, button)
-                for button in buttons
-            )
+                held = {
+                    button for button in range(5)
+                    if q.CGEventSourceButtonState(q.kCGEventSourceStateHIDSystemState, button)
+                }
+                # An unplugged device may never send its up. Never carry that
+                # exclusion into the next mouse's hold.
+                self._excluded_buttons.intersection_update(held)
+                return bool(held - self._excluded_buttons)
 
     def _resolve_device(self, event: Any) -> HIDDeviceInfo | None:
         resolver = self._device_resolver
@@ -343,6 +378,7 @@ class InputGuardMonitor:
     def configure(self, settings: InputGuardSettings) -> None:
         with self._lock:
             self._settings = settings
+            self._excluded_at.clear()
             self._external_down_at = None
             self._excluded_buttons.clear()
             started = self._started
@@ -362,6 +398,7 @@ class InputGuardMonitor:
         self._teardown()
         with self._lock:
             self._started = False
+            self._excluded_at.clear()
             self._external_down_at = None
             self._excluded_buttons.clear()
             self._last_input_at = None
@@ -422,6 +459,9 @@ class InputGuardMonitor:
                 else:
                     self._excluded_buttons.discard(button)
         if excluded:
+            with self._lock:
+                if settings is self._settings:
+                    self._excluded_at[event_type] = self._clock()
             return False
         self.cancel_external_drag()
         self._record_input(pointer)
@@ -442,6 +482,10 @@ class InputGuardMonitor:
                 log.debug("input guard callback failed", exc_info=True)
 
     # ------------------------------------------------------------------ monitor
+    def _handle_local(self, event: Any) -> Any:
+        self._handle(event)
+        return event
+
     def _install(self) -> None:
         try:
             appkit = _load_appkit()
@@ -455,8 +499,18 @@ class InputGuardMonitor:
         if monitor is None:
             self._fail("permission missing or monitor unavailable")
             return
+        monitors = [monitor]
+        # A global monitor never sees events sent to Nodi's own windows.
+        try:
+            local = appkit.NSEvent.addLocalMonitorForEventsMatchingMask_handler_(
+                mask, self._handle_local
+            )
+            if local is not None:
+                monitors.append(local)
+        except Exception:
+            log.debug("local pointer monitor unavailable", exc_info=True)
         with self._lock:
-            self._monitors = [monitor]
+            self._monitors = monitors
             self._installed = True
             self._warning = None
 
@@ -469,9 +523,7 @@ class InputGuardMonitor:
             self._warned = True
         if first:
             log.warning(
-                "input guard unavailable (%s); other-input pause is disabled and "
-                "nodi keeps running (grant Input Monitoring / Accessibility permission "
-                "to enable it)",
+                "input guard unavailable (%s); continuing with physical input polling",
                 detail,
             )
 

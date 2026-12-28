@@ -5,7 +5,7 @@ wheel, pinch/rotate/swipe gestures) through NSEvent global monitors, the same
 mechanism as the global hotkeys. Keyboard events are intentionally ignored so
 Cornix fine mode and nodi hotkeys do not trigger the guard.
 
-Cursor warps do not normally post pointer events. Clicks and drags carry a
+Synthesized pointer movements, clicks and drags carry a
 private source marker, so physical input remains detectable during output.
 
 If the monitor cannot be installed (permission missing, AppKit unavailable,
@@ -21,7 +21,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from .clicker import SELF_GENERATED_EVENT_USER_DATA
+from .cursor import SELF_GENERATED_EVENT_USER_DATA
 from .input_device import (
     ExcludedDevice,
     HIDDeviceInfo,
@@ -166,7 +166,7 @@ def format_guard_status(
 
 
 def is_self_generated(event: Any) -> bool:
-    """True when *event* was posted by Nodi's own click output."""
+    """True when *event* was posted by Nodi's own pointer output."""
     try:
         cg_event = event.CGEvent()
     except Exception:

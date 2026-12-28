@@ -1199,3 +1199,48 @@ def test_external_drag_requires_matched_down_and_live_hold(monkeypatch):
     guard.configure(replace(settings, external_drag=False))
     guard.handle_event(down)
     assert not guard.external_drag_active()
+
+
+def test_cursor_posts_tagged_motion_without_suppressing_physical_input(monkeypatch):
+    q = pytest.importorskip("Quartz")
+    appkit = pytest.importorskip("AppKit")
+    from nodi.cursor import QuartzCursor
+
+    posted = []
+    monkeypatch.setattr(q, "CGPreflightPostEventAccess", lambda: True)
+    monkeypatch.setattr(q, "CGSetLocalEventsSuppressionInterval", lambda interval: None)
+    monkeypatch.setattr(q, "CGEventPost", lambda tap, event: posted.append((tap, event)))
+    monkeypatch.setattr(q, "CGWarpMouseCursorPosition", lambda pt: pytest.fail("unexpected warp"))
+    cursor = QuartzCursor()
+    monkeypatch.setattr(cursor, "screen", lambda: SCREEN)
+    cursor.move_to(-5, SCREEN.height + 3)
+    [(tap, event)] = posted
+    assert tap == q.kCGSessionEventTap
+    assert q.CGEventGetType(event) == q.kCGEventMouseMoved
+    assert tuple(q.CGEventGetLocation(event)) == (0, SCREEN.height - 1)
+    assert q.CGEventSourceGetLocalEventsSuppressionInterval(cursor._source) == 0
+    guard = InputGuardMonitor()
+    q.CGEventSetIntegerValueField(event, q.kCGMouseEventDeltaX, 7)
+    motion = appkit.NSEvent.eventWithCGEvent_(event)
+    assert input_guard.is_self_generated(motion)
+    assert not guard.handle_event(motion)
+    assert guard.last_input_at is None
+    assert guard.handle_event(FakeEvent(5, dx=7))
+
+
+@pytest.mark.parametrize("allowed", [False, True])
+def test_cursor_warps_if_posting_denied_or_event_creation_fails(monkeypatch, allowed):
+    q = pytest.importorskip("Quartz")
+    from nodi.cursor import QuartzCursor
+
+    warps = []
+    monkeypatch.setattr(q, "CGPreflightPostEventAccess", lambda: allowed)
+    monkeypatch.setattr(q, "CGSetLocalEventsSuppressionInterval", lambda interval: None)
+    monkeypatch.setattr(q, "CGEventPost", lambda *args: pytest.fail("unexpected post"))
+    monkeypatch.setattr(q, "CGWarpMouseCursorPosition", lambda pt: warps.append(pt) or 0)
+    monkeypatch.setattr(q, "CGEventCreateMouseEvent", lambda *args: None)
+    cursor = QuartzCursor()
+    assert (cursor._source is not None) == allowed
+    monkeypatch.setattr(cursor, "screen", lambda: SCREEN)
+    cursor.move_to(42, -5)
+    assert warps == [(42, 0)]
